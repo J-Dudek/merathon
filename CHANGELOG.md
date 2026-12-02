@@ -2,6 +2,21 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.22.0](https://github.com/J-Dudek/merathon/compare/v2.21.1...v2.22.0) (2026-12-02)
+
+### Nouveautés
+
+- **branches :** informations sur la branche (origine, créateur, date de création, dernier commit) (46a459c)
+
+### Corrections
+
+- **deps :** retrait de curve25519-dalek (RUSTSEC-2026-0620) (915bfe5)
+- **deps :** cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m) (a99d6dc)
+
+### Autres changements
+
+- **deps-dev :** bump minimatch from 11.0.4 to 11.0.10 in /git-client (9517051)
+
 ## [2.21.1](https://github.com/J-Dudek/merathon/compare/v2.21.0...v2.21.1) (2026-11-25)
 
 ### Corrections

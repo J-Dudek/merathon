@@ -88,6 +88,7 @@ pub fn run() {
             commands::set_identity,
             commands::get_commits,
             commands::get_branches,
+            commands::branch_origin,
             commands::get_tags,
             commands::get_commit_details,
             commands::get_commit_file_diff,

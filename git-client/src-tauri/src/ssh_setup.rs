@@ -14,7 +14,14 @@ use serde::Serialize;
 #[cfg(not(target_os = "android"))]
 use crate::git::is_plain_file_name;
 #[cfg(not(target_os = "android"))]
-use ssh_key::{rand_core::OsRng, Algorithm, HashAlg, LineEnding, PrivateKey, PublicKey};
+use ring::signature::{Ed25519KeyPair, KeyPair};
+#[cfg(not(target_os = "android"))]
+use ssh_key::{
+    private::{Ed25519Keypair, Ed25519PrivateKey},
+    public::Ed25519PublicKey,
+    rand_core::OsRng,
+    HashAlg, LineEnding, PrivateKey, PublicKey,
+};
 
 /// Fichiers essayés par défaut, dans l'ordre de `git/auth.rs`.
 #[cfg(not(target_os = "android"))]
@@ -185,6 +192,15 @@ pub fn create_key(dir: &Path, name: Option<&str>, comment: &str, passphrase: Opt
     create_key_file(dir, name, comment, passphrase)
 }
 
+/// Clé publique calculée par ring : voir `ssh-key` dans Cargo.toml.
+#[cfg(not(target_os = "android"))]
+fn new_ed25519_key() -> Result<PrivateKey, String> {
+    let private = Ed25519PrivateKey::random(&mut OsRng);
+    let pair = Ed25519KeyPair::from_seed_unchecked(private.as_ref()).map_err(|e| e.to_string())?;
+    let public = Ed25519PublicKey::try_from(pair.public_key().as_ref()).map_err(|e| e.to_string())?;
+    Ok(PrivateKey::from(Ed25519Keypair { public, private }))
+}
+
 #[cfg(not(target_os = "android"))]
 fn create_key_file(dir: &Path, name: Option<&str>, comment: &str, passphrase: Option<&str>) -> Result<SshKeyInfo, String> {
     let name = name.unwrap_or(NEW_KEY);
@@ -198,7 +214,7 @@ fn create_key_file(dir: &Path, name: Option<&str>, comment: &str, passphrase: Op
     }
     create_private_dir(dir)?;
 
-    let mut key = PrivateKey::random(&mut OsRng, Algorithm::Ed25519).map_err(|e| e.to_string())?;
+    let mut key = new_ed25519_key()?;
     key.set_comment(comment.replace(['\n', '\r'], " "));
     let public = key.public_key().to_openssh().map_err(|e| e.to_string())?;
     let key = match passphrase.filter(|p| !p.is_empty()) {

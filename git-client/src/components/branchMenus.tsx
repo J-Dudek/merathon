@@ -17,6 +17,7 @@ import { useGraphFilterStore } from "../store/useGraphFilterStore";
 import { newPullRequestUrl, remoteForAccount } from "../lib/remoteUrl";
 import { type PullRequestTarget } from "./PullRequestDialog";
 import { PullRequestDialog } from "./lazy";
+import { BranchInfoDialog } from "./BranchInfoDialog";
 import type { MenuEntry } from "./ContextMenu";
 import type { BranchInfo } from "../types/git";
 import { tr } from "../i18n";
@@ -24,7 +25,7 @@ import { copyText } from "../lib/clipboard";
 
 /**
  * Menus d'une branche locale ou distante, communs à la barre latérale et au graphe des commits.
- * `dialog` (création de PR / MR) est à afficher par le composant qui utilise les menus.
+ * `dialog` (création de PR / MR, informations sur la branche) est à afficher par le composant qui utilise les menus.
  */
 export function useBranchMenus() {
   const repoPath = useRepoStore((s) => s.repoPath);
@@ -36,6 +37,7 @@ export function useBranchMenus() {
   const worktrees = useRepoStore((s) => s.worktrees);
   const graphFilter = useGraphFilterStore((s) => (repoPath ? s.filters[repoPath] : undefined));
   const [pullRequest, setPullRequest] = useState<PullRequestTarget | null>(null);
+  const [infoBranch, setInfoBranch] = useState<BranchInfo | null>(null);
   const path = repoPath ?? "";
   const head = info?.head_branch ?? "HEAD";
 
@@ -215,6 +217,7 @@ export function useBranchMenus() {
         ? [{ label: tr("Ne plus suivre de branche distante"), action: () => runGit(() => setUpstream(path, b.name, null)) }]
         : []),
       { label: tr("Copier le nom"), action: () => copyText(b.name) },
+      { label: tr("Informations sur la branche"), action: () => setInfoBranch(b) },
       "separator",
       ...graphEntries(b),
       "separator",
@@ -239,6 +242,7 @@ export function useBranchMenus() {
       "separator",
       { label: tr("Créer une branche depuis {name}…", { name: b.name }), action: () => newBranchFrom(b.name) },
       { label: tr("Copier le nom"), action: () => copyText(b.name) },
+      { label: tr("Informations sur la branche"), action: () => setInfoBranch(b) },
       "separator",
       ...graphEntries(b),
       "separator",
@@ -274,6 +278,11 @@ export function useBranchMenus() {
     ];
   }
 
-  const dialog = pullRequest && <PullRequestDialog target={pullRequest} onClose={() => setPullRequest(null)} />;
+  const dialog = (
+    <>
+      {pullRequest && <PullRequestDialog target={pullRequest} onClose={() => setPullRequest(null)} />}
+      {infoBranch && <BranchInfoDialog path={path} branch={infoBranch} onClose={() => setInfoBranch(null)} />}
+    </>
+  );
   return { localMenu, remoteMenu, branchActions, newBranchFrom, dialog };
 }

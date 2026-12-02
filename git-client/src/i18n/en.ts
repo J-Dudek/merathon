@@ -1893,4 +1893,12 @@ export const en: Record<string, string> = {
   "{user} n'est pas autorisé à utiliser Merathon. Demande à un administrateur du NAS de t'en donner l'accès.": "{user} is not allowed to use Merathon. Ask a NAS administrator to give you access.",
   "Ta session DSM n'est plus ouverte. Reconnecte-toi à DSM, puis rouvre Merathon depuis son menu.": "Your DSM session is no longer open. Sign in to DSM again, then reopen Merathon from its menu.",
   "Dossiers du NAS que l'administrateur a autorisés pour Merathon.": "NAS folders that the administrator has allowed for Merathon.",
+  "Informations sur la branche": "Branch information",
+  "Tirée de": "Branched from",
+  "Créée par": "Created by",
+  "Créée le": "Created on",
+  "Dernier commit": "Last commit",
+  "(estimation)": "(estimate)",
+  "Inconnu": "Unknown",
+  "Git n'enregistre pas l'origine d'une branche : sans trace de sa création sur ce poste, elle est estimée d'après l'historique (branche la plus proche, auteur et date du premier commit propre).": "Git does not record where a branch comes from: without a trace of its creation on this machine, it is estimated from the history (closest branch, author and date of its first own commit).",
 };

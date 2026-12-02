@@ -1,7 +1,7 @@
 import { createChannel, invokeRaw, type InvokeArgs } from "./transport";
 import { RECONNECTED_EVENT } from "./serverTransport";
 import type {
-  BranchDivergence, BranchInfo, CommitDetails, CommitFile, CommitTrailers, PrPush, PrRebase, CommitInfo, FileBlame, FileDiff, FileStatus, GitProfile, GitProfileInput, GitProfilesInfo, Identity, IdentityStatus, MergeResult,
+  BranchDivergence, BranchInfo, BranchOrigin, CommitDetails, CommitFile, CommitTrailers, PrPush, PrRebase, CommitInfo, FileBlame, FileDiff, FileStatus, GitProfile, GitProfileInput, GitProfilesInfo, Identity, IdentityStatus, MergeResult,
   InteractiveOutcome, LfsStatus, RefComparison, RemoteInfo, RepoInfo, DeviceKeyStatus, SshCheck, SshHostStatus, SshKeyInfo, SshSetupInfo, StashInfo, SubmoduleInfo, TagInfo, TodoCommit, WorktreeInfo,
 } from "../types/git";
 import type { DeviceCode, ForgeAccount, MyPullRequests, PrSummary, Provider, SavedAccount } from "../types/forge";
@@ -138,6 +138,9 @@ export const setIdentity = (path: string | null, name: string, email: string) =>
 
 export const getCommits = (path: string, limit = 1000) => invoke<CommitInfo[]>("get_commits", { path, limit });
 export const getBranches = (path: string) => invoke<BranchInfo[]>("get_branches", { path });
+/** D'où la branche est tirée, par qui et depuis quand, et son dernier commit. */
+export const branchOrigin = (path: string, name: string, isRemote: boolean) =>
+  invoke<BranchOrigin>("branch_origin", { path, name, isRemote });
 export const getTags = (path: string) => invoke<TagInfo[]>("get_tags", { path });
 export const getCommitDetails = (path: string, hash: string) =>
   invoke<CommitDetails>("get_commit_details", { path, hash });

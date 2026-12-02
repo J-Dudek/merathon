@@ -1,7 +1,7 @@
 [package]
 name = "merathon"
 default-run = "merathon"
-version = "2.21.1"
+version = "2.22.0"
 description = "Merathon — Git Repository Manager : client Git graphique de bureau"
 authors = ["Julien Dudek"]
 license = "MIT"
@@ -70,7 +70,10 @@ rustls-native-certs = "0.8"
 webpki-roots = "1"
 # Création et lecture des clés SSH (voir src/ssh_setup.rs). Sans `std` ni les fonctionnalités par défaut : elles feraient
 # entrer dans Cargo.lock, même sans les compiler, crypto-bigint (RUSTSEC-2026-0387) et rsa (RUSTSEC-2023-0071).
-ssh-key = { version = "0.6", default-features = false, features = ["ed25519", "encryption", "getrandom"] }
+# Sans `ed25519` non plus : elle amène curve25519-dalek 4 (RUSTSEC-2026-0620, sans correctif en 4.x). La clé publique
+# est calculée par ring, déjà utilisé par rustls.
+ssh-key = { version = "0.6", default-features = false, features = ["encryption", "getrandom"] }
+ring = "0.17"
 
 [dev-dependencies]
 tempfile = "3"
@@ -81,7 +84,6 @@ tokio-tungstenite = "0.26"
 base64ct = "1"
 libc = "0.2"
 libgit2-sys = "0.18"
-ring = "0.17"
 
 # Notifications Linux par une connexion D-Bus gardée ouverte (voir src/notifications.rs).
 [target.'cfg(target_os = "linux")'.dependencies]

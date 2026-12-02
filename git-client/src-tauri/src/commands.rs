@@ -159,6 +159,12 @@ pub fn get_branches(path: String) -> Result<Vec<git::BranchInfo>, GitError> {
     with_repo(&path, git::get_branches)
 }
 
+/// D'où la branche est tirée, par qui et depuis quand, et son dernier commit.
+#[command(async)]
+pub fn branch_origin(path: String, name: String, is_remote: bool) -> Result<git::BranchOrigin, GitError> {
+    with_repo(&path, |r| git::branch_origin(r, &name, is_remote))
+}
+
 #[command(async)]
 pub fn get_tags(path: String) -> Result<Vec<git::TagInfo>, GitError> {
     with_repo(&path, git::get_tags)

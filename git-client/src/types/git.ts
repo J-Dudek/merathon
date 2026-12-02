@@ -26,6 +26,28 @@ export interface BranchInfo {
   behind: number;
 }
 
+export interface OriginCommit {
+  hash: string;
+  short_hash: string;
+  summary: string;
+  author: string;
+  email: string;
+  timestamp: number;
+}
+
+/** Origine d'une branche, lue dans le reflog local ou estimée d'après l'historique. */
+export interface BranchOrigin {
+  parent: string | null;
+  parent_estimated: boolean;
+  /** Commit de l'origine d'où part la branche. */
+  base: OriginCommit | null;
+  created_by: string | null;
+  created_at: number | null;
+  /** Auteur et date du premier commit propre à la branche, faute de création connue. */
+  created_estimated: boolean;
+  last_commit: OriginCommit;
+}
+
 export interface TagInfo {
   name: string;
   target_hash: string;

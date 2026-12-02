@@ -82,9 +82,16 @@ pub(crate) fn ensure_branch_name_free(repo: &Repository, name: &str, ignored: Op
 
 pub fn create_branch(repo: &Repository, name: &str, from_ref: &str) -> Result<(), GitError> {
     ensure_branch_name_free(repo, name, None)?;
-    let obj = repo.revparse_single(from_ref)?;
-    let commit = obj.peel_to_commit()?;
-    repo.branch(name, &commit, false)?;
+    // Comme git, le reflog garde le nom de l'origine (« branch: Created from main »), et non son hash.
+    match repo.revparse_ext(from_ref)? {
+        (_, Some(reference)) => {
+            let from = repo.reference_to_annotated_commit(&reference)?;
+            repo.branch_from_annotated_commit(name, &from, false)?;
+        }
+        (object, None) => {
+            repo.branch(name, &object.peel_to_commit()?, false)?;
+        }
+    }
     Ok(())
 }
 
