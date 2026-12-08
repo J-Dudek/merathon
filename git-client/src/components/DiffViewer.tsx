@@ -530,7 +530,7 @@ const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, s
           </td>
           <td className={`pl-1.5 pr-2 ${wrap ? "whitespace-pre-wrap break-all" : "whitespace-pre"} ${text}`}>
             <span className="select-none mr-1 opacity-70" aria-hidden>{prefix}</span>
-            {line.kind !== "context" && <span className="sr-only">{line.kind === "added" ? tr("Ajoutée : ") : tr("Supprimée : ")}</span>}
+            {line.kind !== "context" && <span className="sr-only select-none">{line.kind === "added" ? tr("Ajoutée : ") : tr("Supprimée : ")}</span>}
             <Highlighted content={line.content} highlights={highlights} current={current} length={queryLength} />
           </td>
         </tr>
@@ -593,7 +593,7 @@ const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, s
         </td>
         <td className={`pl-2 pr-4 whitespace-pre ${text}`}>
           <span className="select-none mr-1 opacity-70" aria-hidden>{prefix}</span>
-          {line.kind !== "context" && <span className="sr-only">{line.kind === "added" ? tr("Ajoutée : ") : tr("Supprimée : ")}</span>}
+          {line.kind !== "context" && <span className="sr-only select-none">{line.kind === "added" ? tr("Ajoutée : ") : tr("Supprimée : ")}</span>}
           <Highlighted content={line.content} highlights={highlights} current={current} length={queryLength} />
         </td>
       </tr>

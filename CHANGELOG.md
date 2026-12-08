@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.22.1](https://github.com/J-Dudek/merathon/compare/v2.22.0...v2.22.1) (2026-12-08)
+
+### Corrections
+
+- **deps :** serde_json 1.0.157 (RUSTSEC-2026-0649, 0650, 0659) (68b7243)
+- copie/paste des lignes de code des fichiers modifiés. (aa0aac1)
+
 ## [2.22.0](https://github.com/J-Dudek/merathon/compare/v2.21.1...v2.22.0) (2026-12-02)
 
 ### Nouveautés
