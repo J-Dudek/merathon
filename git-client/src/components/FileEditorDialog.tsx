@@ -18,6 +18,37 @@ interface OpenFile {
   text: string;
   /** Pas encore sur le disque : l'enregistrement le crée. */
   isNew: boolean;
+  /** Ligne à montrer et sélectionner à l'ouverture (double-clic dans un diff). */
+  line?: number;
+}
+
+/** Position du début de la ligne `line` (à partir de 1) et de sa fin, sans le saut de ligne. */
+export function lineBounds(text: string, line: number): { start: number; end: number } {
+  let start = 0;
+  for (let n = 1; n < line; n++) {
+    const next = text.indexOf("\n", start);
+    if (next < 0) break;
+    start = next + 1;
+  }
+  const end = text.indexOf("\n", start);
+  return { start, end: end < 0 ? text.length : end };
+}
+
+/**
+ * Sélectionne la ligne et la fait défiler au tiers de la zone. Sa hauteur réelle (lignes longues repliées comprises)
+ * est mesurée dans une copie invisible de la zone, de même largeur, contenant le texte qui la précède.
+ */
+function revealLine(area: HTMLTextAreaElement, line: number) {
+  const { start, end } = lineBounds(area.value, line);
+  const probe = area.cloneNode() as HTMLTextAreaElement;
+  probe.value = area.value.slice(0, start);
+  Object.assign(probe.style, { position: "absolute", visibility: "hidden", height: "0", width: `${area.clientWidth}px`, flex: "none" });
+  area.parentElement?.appendChild(probe);
+  const above = probe.scrollHeight;
+  probe.remove();
+  area.focus();
+  area.setSelectionRange(start, end);
+  area.scrollTop = Math.max(0, above - area.clientHeight / 3);
 }
 
 /** Fichiers dont le chemin contient tous les mots de la recherche, sans tenir compte de la casse. */
@@ -30,7 +61,13 @@ export function filterFiles(files: string[], query: string): string[] {
  * Parcourir et modifier les fichiers du dépôt. Sur Android, les dépôts sont dans le dossier privé de l'application :
  * aucun autre éditeur ne peut les ouvrir.
  */
-export function FileEditorDialog({ repoPath, initialFile, onClose }: { repoPath: string; initialFile?: string; onClose: () => void }) {
+export function FileEditorDialog({ repoPath, initialFile, initialLine, onClose }: {
+  repoPath: string;
+  initialFile?: string;
+  /** Ligne de `initialFile` à montrer. */
+  initialLine?: number;
+  onClose: () => void;
+}) {
   const notify = useUiStore((s) => s.notify);
   const [files, setFiles] = useState<string[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -44,11 +81,11 @@ export function FileEditorDialog({ repoPath, initialFile, onClose }: { repoPath:
     listFiles(repoPath).then(setFiles, (e) => setListError(errorMessage(e)));
   }, [repoPath]);
 
-  const openFile = useCallback(async (path: string) => {
+  const openFile = useCallback(async (path: string, line?: number) => {
     setFileError(null);
     try {
       const content = await readFile(repoPath, path);
-      setFile({ path, saved: content, text: content, isNew: false });
+      setFile({ path, saved: content, text: content, isNew: false, line });
     } catch (e) {
       setFileError(errorMessage(e));
     }
@@ -56,8 +93,8 @@ export function FileEditorDialog({ repoPath, initialFile, onClose }: { repoPath:
 
   useEffect(() => {
     loadFiles();
-    if (initialFile) void openFile(initialFile);
-  }, [loadFiles, openFile, initialFile]);
+    if (initialFile) void openFile(initialFile, initialLine);
+  }, [loadFiles, openFile, initialFile, initialLine]);
 
   const shown = useMemo(() => filterFiles(files ?? [], query), [files, query]);
 
@@ -145,6 +182,7 @@ export function FileEditorDialog({ repoPath, initialFile, onClose }: { repoPath:
     <Modal title={file ? file.path : tr("Fichiers du dépôt")} onClose={() => void requestClose()} width="w-[900px]" height={height} resizeKey="file-editor">
       {file ? (
         <EditorPane
+          key={file.path}
           file={file}
           dirty={dirty}
           saving={saving}
@@ -182,6 +220,13 @@ function EditorPane({ file, dirty, saving, onChange, onBack, onSave, onDelete }:
   onSave: () => void;
   onDelete: () => void;
 }) {
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  // Une fois, à l'ouverture : la frappe et l'enregistrement ne ramènent pas le curseur sur la ligne.
+  const line = file.line;
+  useEffect(() => {
+    if (line && areaRef.current) revealLine(areaRef.current, line);
+  }, [line]);
+
   return (
     <div className="flex flex-col h-full min-h-0 gap-2 p-3">
       <div className="flex items-center gap-2">
@@ -191,6 +236,7 @@ function EditorPane({ file, dirty, saving, onChange, onBack, onSave, onDelete }:
         <span className="text-[11px] text-[var(--color-muted)] truncate">{stateLabel(file, dirty)}</span>
       </div>
       <textarea
+        ref={areaRef}
         className={`${inputClass} flex-1 min-h-0 resize-none font-mono text-xs leading-relaxed`}
         aria-label={tr("Contenu de {path}", { path: file.path })}
         value={file.text}

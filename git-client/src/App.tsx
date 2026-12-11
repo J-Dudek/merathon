@@ -356,7 +356,7 @@ export default function App() {
       {showClone && <CloneDialog onClose={() => setShowClone(false)} />}
       {preferencesOpen && <PreferencesDialog onClose={() => setPreferencesOpen(false)} />}
       {memoOpen && <GitMemoDialog onClose={() => setMemoOpen(false)} />}
-      {fileEditor && repoPath && <FileEditorDialog key={repoPath} repoPath={repoPath} initialFile={fileEditor.file} onClose={closeFileEditor} />}
+      {fileEditor && repoPath && <FileEditorDialog key={repoPath} repoPath={repoPath} initialFile={fileEditor.file} initialLine={fileEditor.line} onClose={closeFileEditor} />}
       {rebaseBase && repoPath && <InteractiveRebaseDialog base={rebaseBase} onto={rebaseOnto} onClose={() => setRebaseBase(null)} />}
       {folderPicker && <FolderPicker />}
       <Dialog />

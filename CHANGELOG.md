@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.23.0](https://github.com/J-Dudek/merathon/compare/v2.22.1...v2.23.0) (2026-12-11)
+
+### Nouveautés
+
+- double-clic sur une ligne du diff pour la modifier (33edd13)
+- modifier un fichier depuis son diff (cdd5fd2)
+
 ## [2.22.1](https://github.com/J-Dudek/merathon/compare/v2.22.0...v2.22.1) (2026-12-08)
 
 ### Corrections

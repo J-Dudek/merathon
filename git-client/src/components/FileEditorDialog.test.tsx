@@ -9,7 +9,7 @@ vi.mock("../ipc/commands", () => ({
   deleteFile: vi.fn(),
 }));
 
-const { FileEditorDialog, filterFiles } = await import("./FileEditorDialog");
+const { FileEditorDialog, filterFiles, lineBounds } = await import("./FileEditorDialog");
 const { useUiStore } = await import("../store/useUiStore");
 const { useRepoStore } = await import("../store/useRepoStore");
 const commands = vi.mocked(await import("../ipc/commands"));
@@ -121,5 +121,29 @@ describe("FileEditorDialog", () => {
     render(<FileEditorDialog repoPath={REPO} onClose={() => {}} />);
     fireEvent.click(await screen.findByTitle("logo.png"));
     expect((await screen.findByRole("alert")).textContent).toContain("binaire");
+  });
+});
+
+describe("lineBounds", () => {
+  it("donne le début et la fin d'une ligne, sans le saut de ligne", () => {
+    expect(lineBounds("un\ndeux\ntrois", 2)).toEqual({ start: 3, end: 7 });
+    expect(lineBounds("un\ndeux\ntrois", 3)).toEqual({ start: 8, end: 13 });
+  });
+
+  it("s'arrête à la dernière ligne quand le numéro dépasse", () => {
+    expect(lineBounds("un\ndeux", 9)).toEqual({ start: 3, end: 7 });
+  });
+});
+
+describe("FileEditorDialog : ouverture à une ligne", () => {
+  afterEach(() => vi.clearAllMocks());
+
+  it("sélectionne la ligne demandée", async () => {
+    commands.listFiles.mockResolvedValue(["src/app.js"]);
+    commands.readFile.mockResolvedValue("const a = 1;\n// TODO retirer\nconst b = 2;\n");
+    render(<FileEditorDialog repoPath={REPO} initialFile="src/app.js" initialLine={2} onClose={() => {}} />);
+    const area = (await screen.findByLabelText("Contenu de src/app.js")) as HTMLTextAreaElement;
+    await waitFor(() => expect(area.value.slice(area.selectionStart, area.selectionEnd)).toBe("// TODO retirer"));
+    expect(document.activeElement).toBe(area);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { DiffViewer, findMatches, hunkRange } from "./DiffViewer";
+import { DiffViewer, editTarget, findMatches, hunkRange } from "./DiffViewer";
 import type { DiffLine, FileDiff } from "../types/git";
 
 const line = (kind: DiffLine["kind"], content: string, n: number): DiffLine => ({
@@ -90,5 +90,37 @@ describe("DiffViewer : affichage mobile", () => {
     expect(screen.queryByText("@@ -1,2 +1,2 @@")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Commenter la ligne ajoutée 1" }));
     expect(onComment).toHaveBeenCalledWith(diff.hunks[0].lines[1]);
+  });
+});
+
+describe("editTarget", () => {
+  const hunk = {
+    header: "@@ -4,3 +4,2 @@", old_start: 4, new_start: 4,
+    lines: [line("context", "a", 4), line("removed", "b", 5), line("added", "c", 5), line("removed", "d", 6)],
+  };
+
+  it("vise la ligne elle-même quand elle existe dans la nouvelle version", () => {
+    expect(editTarget(hunk, 2, hunk.lines[2])).toBe(5);
+  });
+
+  it("vise la ligne qui remplace une ligne supprimée, sinon celle qui suit la précédente", () => {
+    expect(editTarget(hunk, 1, hunk.lines[1])).toBe(5);
+    expect(editTarget(hunk, 3, hunk.lines[3])).toBe(6);
+  });
+
+  it("vise le début du bloc quand il ne contient que des suppressions", () => {
+    const removedOnly = { header: "@@ -7,1 +6,0 @@", old_start: 7, new_start: 6, lines: [line("removed", "x", 7)] };
+    expect(editTarget(removedOnly, 0, removedOnly.lines[0])).toBe(6);
+  });
+});
+
+describe("DiffViewer : double-clic", () => {
+  it("demande à modifier le fichier à la ligne double-cliquée", () => {
+    const onEditLine = vi.fn();
+    render(<DiffViewer diff={diff} loading={false} onEditLine={onEditLine} />);
+    fireEvent.doubleClick(screen.getByText("return total;"));
+    expect(onEditLine).toHaveBeenCalledWith(10);
+    fireEvent.doubleClick(screen.getByText("const total = 0;"));
+    expect(onEditLine).toHaveBeenLastCalledWith(1);
   });
 });

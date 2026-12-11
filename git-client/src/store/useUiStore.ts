@@ -152,8 +152,8 @@ interface UiStore {
   preferencesSection: PreferencesSection;
   /** Fenêtre du mémo git ouverte. */
   memoOpen: boolean;
-  /** Éditeur des fichiers du dépôt ouvert (`file` : fichier à ouvrir directement). */
-  fileEditor: { file?: string } | null;
+  /** Éditeur des fichiers du dépôt ouvert (`file` : fichier à ouvrir directement, `line` : ligne à montrer). */
+  fileEditor: { file?: string; line?: number } | null;
 
   notify: (kind: Toast["kind"], message: string) => void;
   dismiss: (id: number) => void;
@@ -168,7 +168,7 @@ interface UiStore {
   setGraphWidth: (width: number | null) => void;
   setPreferencesOpen: (open: boolean, section?: PreferencesSection) => void;
   setMemoOpen: (open: boolean) => void;
-  openFileEditor: (file?: string) => void;
+  openFileEditor: (file?: string, line?: number) => void;
   closeFileEditor: () => void;
 }
 
@@ -263,7 +263,7 @@ export const useUiStore = create<UiStore>((set, get) => ({
 
   setPreferencesOpen: (preferencesOpen, preferencesSection = "appearance") => set({ preferencesOpen, preferencesSection }),
   setMemoOpen: (memoOpen) => set({ memoOpen }),
-  openFileEditor: (file) => set({ fileEditor: { file } }),
+  openFileEditor: (file, line) => set({ fileEditor: line ? { file, line } : { file } }),
   closeFileEditor: () => set({ fileEditor: null }),
 
   setPanel: (patch) => {

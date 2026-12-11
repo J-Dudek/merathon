@@ -1,12 +1,9 @@
+// Script Node, sans DOM : jsdom ne ferait que ralentir le démarrage.
+// @vitest-environment node
+// Le contrôle du projet entier (findIssues) n'est pas lancé ici : la CI l'exécute à part (npm run check:i18n), comme le build.
 import { describe, it, expect } from "vitest";
 // @ts-expect-error module JavaScript sans déclarations de types
-import { findIssues, parseCatalog, scanSource } from "./check-i18n.mjs";
-
-describe("traductions du projet", () => {
-  it("n'a aucun problème", () => {
-    expect(findIssues()).toEqual([]);
-  });
-});
+import { parseCatalog, scanSource } from "./check-i18n.mjs";
 
 describe("scanSource", () => {
   it("collects the texts of tr and both forms of trn", () => {

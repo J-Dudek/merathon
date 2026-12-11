@@ -1,6 +1,7 @@
-import { ArrowLeft, UserSearch } from "lucide-react";
+import { ArrowLeft, Pencil, UserSearch } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useRepoStore, type CenterView } from "../store/useRepoStore";
+import { useUiStore } from "../store/useUiStore";
 import { applyLines, getCommitFileDiff, getCompareFileDiff, getDiff, getFileLines } from "../ipc/commands";
 import { errorMessage, runGit } from "../lib/actions";
 import { DiffViewer, type PartialStaging } from "./DiffViewer";
@@ -36,6 +37,7 @@ export function CenterDiff({ view }: { view: DiffView }) {
   const repoPath = useRepoStore((s) => s.repoPath);
   const status = useRepoStore((s) => s.status);
   const setCenter = useRepoStore((s) => s.setCenter);
+  const openFileEditor = useUiStore((s) => s.openFileEditor);
   const [diff, setDiff] = useState<FileDiff | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +92,10 @@ export function CenterDiff({ view }: { view: DiffView }) {
   }
 
   const blameRev = blameRevOf(view.source, status.find((f) => f.path === view.path));
+  // Modifier le fichier (retirer un commentaire, une trace de débogage…) : seulement la copie de travail, et s'il
+  // existe encore. L'enregistrement relit le statut, le diff se met donc à jour.
+  const editable = view.source.type === "workdir" && !status.some((f) => f.path === view.path && f.status === "deleted");
+  const editAt = useCallback((line: number) => openFileEditor(view.path, line), [openFileEditor, view.path]);
 
   // Contexte déplié : la nouvelle version du fichier (commit, tête de la comparaison, index ou copie de travail).
   const expandContext = useCallback(() => {
@@ -120,26 +126,37 @@ export function CenterDiff({ view }: { view: DiffView }) {
         </button>
         <span className="text-xs font-mono text-[var(--color-text)] truncate select-text">{view.path}</span>
         <span className="text-[10px] px-1.5 rounded bg-overlay/10 text-[var(--color-muted)] shrink-0">{sourceLabel}</span>
-        {blameRev !== undefined && (
-          <button
-            className="ml-auto text-xs text-[var(--color-muted)] hover:text-[var(--color-text)] shrink-0"
-            onClick={() => setCenter({ kind: "blame", path: view.path, rev: blameRev })}
-            title={tr("Afficher qui a modifié chaque ligne (git blame)")}
-          >
-            <UserSearch size={12} className="inline mr-1 -mt-0.5" />{tr("Blame")}
-          </button>
-        )}
-        {stats && (
-          <span className={`${blameRev === undefined ? "ml-auto " : ""}text-[11px] font-mono shrink-0`}>
-            <LineCounts add={stats.add} del={stats.del} all />
-          </span>
-        )}
+        <div className="ml-auto flex items-center gap-3 shrink-0">
+          {editable && (
+            <button
+              className="text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
+              onClick={() => openFileEditor(view.path)}
+              title={tr("Modifier le fichier dans Merathon")}
+            >
+              <Pencil size={12} className="inline mr-1 -mt-0.5" />{tr("Modifier")}
+            </button>
+          )}
+          {blameRev !== undefined && (
+            <button
+              className="text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
+              onClick={() => setCenter({ kind: "blame", path: view.path, rev: blameRev })}
+              title={tr("Afficher qui a modifié chaque ligne (git blame)")}
+            >
+              <UserSearch size={12} className="inline mr-1 -mt-0.5" />{tr("Blame")}
+            </button>
+          )}
+          {stats && (
+            <span className="text-[11px] font-mono">
+              <LineCounts add={stats.add} del={stats.del} all />
+            </span>
+          )}
+        </div>
       </div>
       <div className="flex-1 overflow-hidden">
         {error ? (
           <p className="p-3 text-xs text-red-400 break-words">{error}</p>
         ) : (
-          <DiffViewer diff={diff} loading={loading && !diff} staging={staging} expandContext={repoPath ? expandContext : undefined} />
+          <DiffViewer diff={diff} loading={loading && !diff} staging={staging} expandContext={repoPath ? expandContext : undefined} onEditLine={editable ? editAt : undefined} />
         )}
       </div>
     </div>

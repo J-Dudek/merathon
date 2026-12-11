@@ -34,6 +34,26 @@ interface Props {
   compact?: { wrap: boolean };
   /** Charge les lignes de la nouvelle version du fichier : active les boutons qui déplient le contexte des blocs. */
   expandContext?: () => Promise<string[]>;
+  /** Double-clic sur une ligne : modifier le fichier à cette ligne (numéro dans la nouvelle version). */
+  onEditLine?: (line: number) => void;
+}
+
+/**
+ * Ligne de la nouvelle version où placer le curseur pour la ligne `index` du bloc. Une ligne supprimée n'y existe
+ * plus : on vise la ligne qui l'a remplacée (la suivante qui existe encore), sinon celle qui suit la précédente.
+ */
+export function editTarget(hunk: DiffHunk | undefined, index: number, line: DiffLine): number {
+  if (line.new_lineno != null) return line.new_lineno;
+  if (!hunk) return 1;
+  for (let k = index + 1; k < hunk.lines.length; k++) {
+    const n = hunk.lines[k].new_lineno;
+    if (n != null) return n;
+  }
+  for (let k = index - 1; k >= 0; k--) {
+    const n = hunk.lines[k].new_lineno;
+    if (n != null) return n + 1;
+  }
+  return Math.max(1, hunk.new_start);
 }
 
 /** Occurrence de la recherche : bloc, ligne dans le bloc, position dans le contenu. */
@@ -74,7 +94,7 @@ interface Selection {
   anchor: number;
 }
 
-export function DiffViewer({ diff, loading, staging, annotations, searchable, compact, expandContext }: Props) {
+export function DiffViewer({ diff, loading, staging, annotations, searchable, compact, expandContext, onEditLine }: Props) {
   // Valeurs simples pour les lignes mémoïsées : un objet recréé à chaque rendu les re-rendrait toutes.
   const isCompact = !!compact;
   const wrap = !!compact?.wrap;
@@ -166,6 +186,17 @@ export function DiffViewer({ diff, loading, staging, annotations, searchable, co
       return lines.size ? { hunk, lines, anchor: index } : null;
     });
   }, [diff, staging]);
+
+  // Stable tant que le diff ne change pas : les lignes mémorisées ne sont pas re-rendues.
+  const editLine = useCallback(
+    (hunk: number, index: number, line: DiffLine) => {
+      // Le double-clic sélectionne aussi un mot : inutile, l'éditeur s'ouvre par-dessus.
+      window.getSelection()?.removeAllRanges();
+      onEditLine?.(editTarget(diff?.hunks[hunk], index, line));
+    },
+    [diff, onEditLine],
+  );
+  const onEdit = onEditLine ? editLine : undefined;
 
   function step(delta: number) {
     if (matches.length) setCurrent((active + delta + matches.length) % matches.length);
@@ -277,7 +308,7 @@ export function DiffViewer({ diff, loading, staging, annotations, searchable, co
               <ContextBar side="up" hidden={contexts[i].hiddenAbove} onExpand={(n) => expand(i, "up", n)} error={contextError} />
             )}
             {fileLines && contexts[i]?.above && (
-              <ContextRows lines={contextLines(fileLines, contexts[i].above, contexts[i].offsetAbove)} annotated={!!annotations} compact={isCompact} wrap={wrap} />
+              <ContextRows lines={contextLines(fileLines, contexts[i].above, contexts[i].offsetAbove)} annotated={!!annotations} compact={isCompact} wrap={wrap} onEdit={onEdit} />
             )}
             <table className="w-full border-collapse">
               <DiffHeader annotations={!!annotations} compact={!!compact} />
@@ -303,13 +334,14 @@ export function DiffViewer({ diff, loading, staging, annotations, searchable, co
                       queryLength={highlights ? deferredQuery.length : 0}
                       compact={isCompact}
                       wrap={wrap}
+                      onEdit={onEdit}
                     />
                   );
                 })}
               </tbody>
             </table>
             {fileLines && contexts[i]?.below && (
-              <ContextRows lines={contextLines(fileLines, contexts[i].below, contexts[i].offsetBelow)} annotated={!!annotations} compact={isCompact} wrap={wrap} />
+              <ContextRows lines={contextLines(fileLines, contexts[i].below, contexts[i].offsetBelow)} annotated={!!annotations} compact={isCompact} wrap={wrap} onEdit={onEdit} />
             )}
             {expandContext && contexts[i] && (
               <ContextBar side="down" hidden={contexts[i].hiddenBelow} onExpand={(n) => expand(i, "down", n)} error={null} />
@@ -369,7 +401,13 @@ function ContextBar({ side, hidden, onExpand, error }: { side: "up" | "down"; hi
 }
 
 /** Lignes de contexte dépliées, hors du bloc : elles ne se sélectionnent pas et ne bougent pas l'indexation partielle. */
-function ContextRows({ lines, annotated, compact, wrap }: { lines: DiffLine[]; annotated: boolean; compact: boolean; wrap: boolean }) {
+function ContextRows({ lines, annotated, compact, wrap, onEdit }: {
+  lines: DiffLine[];
+  annotated: boolean;
+  compact: boolean;
+  wrap: boolean;
+  onEdit?: (hunk: number, index: number, line: DiffLine) => void;
+}) {
   return (
     <table className="w-full border-collapse">
       <DiffHeader annotations={annotated} compact={compact} />
@@ -389,6 +427,7 @@ function ContextRows({ lines, annotated, compact, wrap }: { lines: DiffLine[]; a
             queryLength={0}
             compact={compact}
             wrap={wrap}
+            onEdit={onEdit}
           />
         ))}
       </tbody>
@@ -488,7 +527,7 @@ function DiffHeader({ annotations, compact }: { annotations: boolean; compact: b
   );
 }
 
-const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, selected, onToggle, annotated, below, onComment, highlights, current, queryLength, compact, wrap }: {
+const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, selected, onToggle, annotated, below, onComment, highlights, current, queryLength, compact, wrap, onEdit }: {
   line: DiffLine;
   hunk: number;
   index: number;
@@ -507,41 +546,17 @@ const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, s
   /** Affichage pour téléphone (voir `Props.compact`). */
   compact?: boolean;
   wrap?: boolean;
+  /** Double-clic : modifier le fichier à cette ligne (`hunk` -1 : contexte déplié, hors bloc). */
+  onEdit?: (hunk: number, index: number, line: DiffLine) => void;
 }) {
   const { bg, text, prefix } = lineStyle(line.kind);
+  const onDoubleClick = onEdit ? () => onEdit(hunk, index, line) : undefined;
 
   if (compact) {
-    const number = line.kind === "removed" ? line.old_lineno : line.new_lineno;
     return (
-      <>
-        <tr className={bg}>
-          <td className="w-9 align-top text-right pr-1.5 select-none text-[var(--color-muted)] border-r border-overlay/5">
-            {/* Pas de survol au doigt : toucher le numéro ouvre le commentaire. */}
-            {onComment ? (
-              <button
-                type="button"
-                className="w-full text-right active:bg-[var(--color-accent)]/30 rounded-sm"
-                aria-label={tr("Commenter la ligne {lineLabel}", { lineLabel: lineLabel(line) })}
-                onClick={() => onComment(line)}
-              >
-                {number ?? ""}
-              </button>
-            ) : (number ?? "")}
-          </td>
-          <td className={`pl-1.5 pr-2 ${wrap ? "whitespace-pre-wrap break-all" : "whitespace-pre"} ${text}`}>
-            <span className="select-none mr-1 opacity-70" aria-hidden>{prefix}</span>
-            {line.kind !== "context" && <span className="sr-only select-none">{line.kind === "added" ? tr("Ajoutée : ") : tr("Supprimée : ")}</span>}
-            <Highlighted content={line.content} highlights={highlights} current={current} length={queryLength} />
-          </td>
-        </tr>
-        {below && (
-          <tr>
-            <td colSpan={2} className="px-2 py-1.5 bg-shade/30 border-y border-overlay/5 font-sans text-xs whitespace-normal">
-              {below}
-            </td>
-          </tr>
-        )}
-      </>
+      <CompactLineRow line={line} onComment={onComment} onDoubleClick={onDoubleClick} below={below} wrap={wrap}>
+        <LineContent line={line} prefix={prefix} highlights={highlights} current={current} queryLength={queryLength} />
+      </CompactLineRow>
     );
   }
 
@@ -550,7 +565,8 @@ const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, s
       <tr
         className={`group ${selected ? "bg-sky-800/50" : bg} ${selectable ? "cursor-pointer hover:brightness-125" : ""}`}
         onClick={(e) => selectable && onToggle(hunk, index, line, e.shiftKey)}
-        title={selectable ? tr("Clic : sélectionner la ligne · Maj+clic : plage") : undefined}
+        onDoubleClick={onDoubleClick}
+        title={rowTitle(selectable, !!onEdit)}
       >
         <td className={`w-1.5 p-0 ${selected ? "bg-sky-400" : ""}`}>
           {/* Sélection au clavier : Espace (Maj+Espace pour une plage) ; le clic sur la ligne fait de même. */}
@@ -592,9 +608,7 @@ const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, s
           {line.new_lineno ?? ""}
         </td>
         <td className={`pl-2 pr-4 whitespace-pre ${text}`}>
-          <span className="select-none mr-1 opacity-70" aria-hidden>{prefix}</span>
-          {line.kind !== "context" && <span className="sr-only select-none">{line.kind === "added" ? tr("Ajoutée : ") : tr("Supprimée : ")}</span>}
-          <Highlighted content={line.content} highlights={highlights} current={current} length={queryLength} />
+          <LineContent line={line} prefix={prefix} highlights={highlights} current={current} queryLength={queryLength} />
         </td>
       </tr>
       {below && (
@@ -607,6 +621,71 @@ const DiffLineRow = memo(function DiffLineRow({ line, hunk, index, selectable, s
     </>
   );
 });
+
+/** Ligne du diff sur téléphone : une seule colonne de numéros, qui ouvre le commentaire au toucher. */
+function CompactLineRow({ line, onComment, onDoubleClick, below, wrap, children }: {
+  line: DiffLine;
+  onComment?: (line: DiffLine) => void;
+  onDoubleClick?: () => void;
+  below: React.ReactNode;
+  wrap?: boolean;
+  children: React.ReactNode;
+}) {
+  const number = line.kind === "removed" ? line.old_lineno : line.new_lineno;
+  const { bg, text } = lineStyle(line.kind);
+  return (
+    <>
+      <tr className={bg} onDoubleClick={onDoubleClick}>
+        <td className="w-9 align-top text-right pr-1.5 select-none text-[var(--color-muted)] border-r border-overlay/5">
+          {/* Pas de survol au doigt : toucher le numéro ouvre le commentaire. */}
+          {onComment ? (
+            <button
+              type="button"
+              className="w-full text-right active:bg-[var(--color-accent)]/30 rounded-sm"
+              aria-label={tr("Commenter la ligne {lineLabel}", { lineLabel: lineLabel(line) })}
+              onClick={() => onComment(line)}
+            >
+              {number ?? ""}
+            </button>
+          ) : (number ?? "")}
+        </td>
+        <td className={`pl-1.5 pr-2 ${wrap ? "whitespace-pre-wrap break-all" : "whitespace-pre"} ${text}`}>
+          {children}
+        </td>
+      </tr>
+      {below && (
+        <tr>
+          <td colSpan={2} className="px-2 py-1.5 bg-shade/30 border-y border-overlay/5 font-sans text-xs whitespace-normal">
+            {below}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/** Contenu d'une ligne : signe, nature annoncée aux lecteurs d'écran, texte avec les occurrences de la recherche. */
+function LineContent({ line, prefix, highlights, current, queryLength }: {
+  line: DiffLine;
+  prefix: string;
+  highlights?: Highlight[];
+  current: number;
+  queryLength: number;
+}) {
+  return (
+    <>
+      <span className="select-none mr-1 opacity-70" aria-hidden>{prefix}</span>
+      {line.kind !== "context" && <span className="sr-only select-none">{line.kind === "added" ? tr("Ajoutée : ") : tr("Supprimée : ")}</span>}
+      <Highlighted content={line.content} highlights={highlights} current={current} length={queryLength} />
+    </>
+  );
+}
+
+function rowTitle(selectable: boolean, editable: boolean): string | undefined {
+  if (selectable && editable) return tr("Clic : sélectionner la ligne · Maj+clic : plage · Double-clic : modifier le fichier ici");
+  if (selectable) return tr("Clic : sélectionner la ligne · Maj+clic : plage");
+  return editable ? tr("Double-clic : modifier le fichier ici") : undefined;
+}
 
 /** Ligne désignée par son numéro dans la version où elle existe. */
 function lineLabel(line: DiffLine): string {

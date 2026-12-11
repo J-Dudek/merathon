@@ -287,8 +287,8 @@ export function StagingPanel() {
       ...(!f.staged && f.status !== "conflicted"
         ? [{ label: tr("Annuler les modifications…"), danger: true, action: () => discard([f]) }]
         : []),
-      // Mobile : aucun autre éditeur n'accède au dossier privé des dépôts.
-      ...(isMobile() && f.status !== "deleted" ? [{ label: tr("Modifier dans Merathon"), action: () => openFileEditor(f.path) }] : []),
+      // Retouche rapide sans quitter l'application ; sur mobile, aucun autre éditeur n'accède au dossier privé des dépôts.
+      ...(f.status !== "deleted" ? [{ label: tr("Modifier dans Merathon"), action: () => openFileEditor(f.path) }] : []),
       ...(["untracked", "added", "deleted"].includes(f.status)
         ? []
         : [{ label: tr("Blame (qui a modifié chaque ligne)"), action: () => setCenter({ kind: "blame" as const, path: f.path, rev: null }) }]),
