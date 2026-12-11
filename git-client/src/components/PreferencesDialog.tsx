@@ -153,7 +153,7 @@ function AppearanceSection() {
 
   return (
     <>
-      <SectionTitle title={tr("Apparence")} subtitle={tr("Langue, thème, taille et densité de l'interface.")} />
+      <SectionTitle title={tr("Apparence")} subtitle={tr("Langue, thème, taille et densité de l'interface, animations festives.")} />
 
       <Group title={tr("Langue")} description={tr("Changer de langue recharge la fenêtre.")}>
         <div className="grid grid-cols-2 gap-2.5">
@@ -253,7 +253,26 @@ function AppearanceSection() {
           ))}
         </div>
       </Group>
+
+      <AdventToggle />
     </>
+  );
+}
+
+/** Calendrier de l'Avent : animation de la première action du jour, du 1er au 24 décembre. */
+function AdventToggle() {
+  const enabled = useDisplayStore((s) => s.adventCalendar);
+  const update = useDisplayStore((s) => s.update);
+  return (
+    <Group title={tr("Calendrier de l'Avent")} description={tr("Du 1er au 24 décembre, la première action du jour (commit, push, branche, PR / MR, fusion) ouvre une case.")}>
+      <label className="flex items-center gap-2 font-medium">
+        <input type="checkbox" className="h-4 w-4" checked={enabled} onChange={(e) => update({ adventCalendar: e.target.checked })} />
+        {tr("Ouvrir une case chaque jour")}
+      </label>
+      <p className="mt-1 pl-6 text-xs text-[var(--color-muted)]">
+        {tr("Les cases des jours sans action sont rattrapées à la suivante, même après une pause.")}
+      </p>
+    </Group>
   );
 }
 

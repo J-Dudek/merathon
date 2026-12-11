@@ -29,7 +29,7 @@ const ALLOWED = new Set([
   "Email", "Logs", "OAuth", "Options", "Terminal", "URL", "Commit", "commits", "Emojis", "merge", "CI", "CI ·", "px", "Notifications", "Checkout", "Labels", "Fetch",
   "draft", "base", "Tags", "Worktrees", "LFS", "Stashes", "Remote", "solo", "(ed25519)", "Pull", "Push", "Stash", "Pop", "WIP",
   // Noms propres et commandes
-  "Merathon", "Merathon — Git Repository Manager", "j6n@merathon", "$ git status", "v", "🎉 dev",
+  "Merathon", "Merathon — Git Repository Manager", "j6n@merathon", "$ git status", "v", "🎉 dev", "🎄 dev",
   // Fenêtre de choix de la langue : ses textes existent dans les deux langues, sans passer par tr()
   "Français", "Langue / Language", "Vous pourrez la changer à tout moment dans les préférences.",
   // Titre recherché dans les notes de version, écrites en français : ce n'est pas un texte affiché

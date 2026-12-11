@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useAdventStore } from "./useAdventStore";
 import {
   emptyMilestones, isMilestone, nextMilestone, random, recordEvent, sanitizeMilestones, type Celebration, type MilestoneKind, type MilestoneState,
 } from "../lib/milestones";
@@ -44,6 +45,8 @@ export const useCelebrationStore = create<CelebrationStore>((set) => ({
   milestones: load(),
 
   track: (kind) => {
+    // Avent : la première action comptée du jour ouvre aussi la case du jour (affichage à part, au centre).
+    useAdventStore.getState().record();
     const { state, celebration } = recordEvent(load(), kind);
     save(state);
     set({ milestones: state });

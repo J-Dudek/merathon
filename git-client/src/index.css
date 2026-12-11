@@ -322,6 +322,65 @@ textarea:focus-visible {
   .celebrate-timer { display: none; }
 }
 
+/* Calendrier de l'Avent (components/AdventCalendar.tsx) ; --advent-ms : durée totale, posée par le composant. */
+@keyframes advent-card {
+  0% { opacity: 0; transform: translate(-50%, -46%) scale(0.85); }
+  7% { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
+  10%, 91% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -54%) scale(0.97); }
+}
+@keyframes advent-door {
+  0%, 12% { transform: rotateY(0); }
+  /* Petite hésitation avant l'ouverture, comme une case un peu collée. */
+  16% { transform: rotateY(-8deg); }
+  19% { transform: rotateY(-3deg); }
+  32%, 100% { transform: rotateY(-112deg); }
+}
+@keyframes advent-gift {
+  0%, 22% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+  32% { transform: scale(1.18) rotate(6deg); opacity: 1; }
+  38%, 100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes advent-message {
+  0%, 30% { opacity: 0; transform: translateY(4px); }
+  38%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes advent-caught {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+@keyframes advent-today {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0); }
+  50% { box-shadow: 0 0 6px 1px rgb(251 191 36 / 0.7); }
+}
+.advent-card {
+  transform: translate(-50%, -50%);
+  animation: advent-card var(--advent-ms, 8s) ease-out forwards;
+}
+.advent-box { perspective: 600px; }
+.advent-door {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: advent-door var(--advent-ms, 8s) cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+.advent-gift { display: inline-block; animation: advent-gift var(--advent-ms, 8s) ease-out forwards; }
+.advent-message { animation: advent-message var(--advent-ms, 8s) ease-out forwards; }
+/* Sous 3 Hz, loin du seuil de clignotement des WCAG (2.3.1). */
+.advent-today { animation: advent-today 1.6s ease-in-out infinite; }
+/* Délai posé par le composant : une case après l'autre. */
+.advent-caught { animation: advent-caught 0.4s ease-out both; }
+.advent-timer {
+  transform-origin: left;
+  animation: celebrate-timer var(--advent-ms, 8s) linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .advent-card, .advent-gift, .advent-message, .advent-today, .advent-caught { animation: none; }
+  /* Sans mouvement, la case est montrée déjà ouverte. */
+  .advent-door, .advent-timer { display: none; }
+}
+
 /* Écrans tactiles (pointeur « coarse ») : zones d'appui d'au moins 40 px pour les menus, la barre d'outils et les onglets. */
 @media (pointer: coarse) {
   [role="menuitem"],

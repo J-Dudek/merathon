@@ -28,6 +28,8 @@ export interface DisplaySettings {
   debugMode: boolean;
   /** Android : SSH avec la clé de l'appareil (Android Keystore), en essai (issue #38). Sans effet sur le bureau. */
   experimentalSsh: boolean;
+  /** Du 1er au 24 décembre, la première action du jour ouvre une case du calendrier de l'Avent (animation). */
+  adventCalendar: boolean;
 }
 
 /** Interrupteur général, puis un réglage par type d'événement. */
@@ -62,7 +64,7 @@ export const defaultNotifications: NotificationSettings = { enabled: true, opene
 
 export const defaultDisplay: DisplaySettings = {
   zoom: 1, terminalFontSize: 12, density: isMobile() ? "comfortable" : "normal", syncInterval: 5, theme: "system", language: "fr", languageChosen: false, notifications: defaultNotifications, debugMode: false,
-  backgroundInterval: 30, experimentalSsh: false, pullOnLaunch: true,
+  backgroundInterval: 30, experimentalSsh: false, pullOnLaunch: true, adventCalendar: true,
 };
 
 const KEY = "merathon.display";
@@ -91,6 +93,7 @@ export function sanitize(raw: unknown): DisplaySettings {
     debugMode: r.debugMode === true,
     experimentalSsh: r.experimentalSsh === true,
     pullOnLaunch: typeof r.pullOnLaunch === "boolean" ? r.pullOnLaunch : defaultDisplay.pullOnLaunch,
+    adventCalendar: typeof r.adventCalendar === "boolean" ? r.adventCalendar : defaultDisplay.adventCalendar,
   };
 }
 
@@ -124,8 +127,8 @@ export const useDisplayStore = create<DisplayStore>((set, get) => {
     set(next);
   }
   const current = (): DisplaySettings => {
-    const { zoom, terminalFontSize, density, syncInterval, theme, language, languageChosen, notifications, backgroundInterval, debugMode, experimentalSsh, pullOnLaunch } = get();
-    return { zoom, terminalFontSize, density, syncInterval, theme, language, languageChosen, notifications, backgroundInterval, debugMode, experimentalSsh, pullOnLaunch };
+    const { zoom, terminalFontSize, density, syncInterval, theme, language, languageChosen, notifications, backgroundInterval, debugMode, experimentalSsh, pullOnLaunch, adventCalendar } = get();
+    return { zoom, terminalFontSize, density, syncInterval, theme, language, languageChosen, notifications, backgroundInterval, debugMode, experimentalSsh, pullOnLaunch, adventCalendar };
   };
   return {
     ...load(),

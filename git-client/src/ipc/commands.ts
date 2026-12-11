@@ -8,7 +8,9 @@ import type { DeviceCode, ForgeAccount, MyPullRequests, PrSummary, Provider, Sav
 import { describeCommand } from "../lib/journal";
 import { useJournalStore } from "../store/useJournalStore";
 import { milestoneForCommand } from "../lib/milestones";
+import { isAdventPush } from "../lib/advent";
 import { useCelebrationStore } from "../store/useCelebrationStore";
+import { useAdventStore } from "../store/useAdventStore";
 import { debugLog } from "../store/useDebugLogStore";
 import { useDisplayStore } from "../store/useDisplayStore";
 import { tr } from "../i18n";
@@ -58,6 +60,8 @@ async function invoke<T>(cmd: string, args?: InvokeArgs): Promise<T> {
       journal.finish(id, "success");
       const milestone = milestoneForCommand(cmd, args);
       if (milestone) useCelebrationStore.getState().track(milestone);
+      // Un push n'est pas un palier compté, mais il ouvre la case du jour du calendrier de l'Avent.
+      else if (isAdventPush(cmd)) useAdventStore.getState().record();
     }
     return result;
   } catch (e) {

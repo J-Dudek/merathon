@@ -19,6 +19,7 @@ import { Dialog } from "./components/Dialog";
 import { LanguageChooser } from "./components/LanguageChooser";
 import { Toasts } from "./components/Toasts";
 import { Celebration, DevCelebrationButton } from "./components/Celebration";
+import { AdventCalendar, DevAdventButton } from "./components/AdventCalendar";
 import { openContextMenuFromKeyboard } from "./lib/keyboardContextMenu";
 import { useRepoStore } from "./store/useRepoStore";
 import { useAccountsStore } from "./store/useAccountsStore";
@@ -363,7 +364,9 @@ export default function App() {
       <LanguageChooser />
       <Toasts />
       <Celebration />
+      <AdventCalendar />
       {import.meta.env.DEV && <DevCelebrationButton />}
+      {import.meta.env.DEV && <DevAdventButton />}
     </div>
   );
 }

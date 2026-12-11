@@ -45,6 +45,11 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
+/** Même action pour tous les commits, sans changer leur ordre ; les messages repartent de ceux d'origine. */
+export function setAllActions<T extends Pick<Row, "action" | "message"> & { commit: { message: string } }>(rows: T[], action: "pick" | "drop"): T[] {
+  return rows.map((r) => ({ ...r, action, message: r.commit.message }));
+}
+
 function rowsFor(todo: TodoCommit[], mode: RebaseMode): Row[] {
   return todo
     .filter((c) => mode === "preserve" || !c.is_merge)
@@ -188,6 +193,17 @@ export function InteractiveRebaseDialog({ base, onto = null, onClose }: { base: 
         {todo && rows.length === 0 && <p className="text-xs text-[var(--color-muted)] italic">{tr("Aucun commit à réécrire.")}</p>}
 
         <p role="status" className="sr-only">{moved}</p>
+        {rows.length > 1 && (
+          // Point de départ rapide : tout supprimer puis garder les quelques commits voulus, ou revenir à « tout garder ».
+          <div className="flex justify-end gap-3 -mb-1.5">
+            <AllBtn disabled={rows.every((r) => r.action === "pick")} onClick={() => setRows((prev) => setAllActions(prev, "pick"))}>
+              {tr("Tout garder")}
+            </AllBtn>
+            <AllBtn disabled={rows.every((r) => r.action === "drop")} onClick={() => setRows((prev) => setAllActions(prev, "drop"))}>
+              {tr("Tout supprimer")}
+            </AllBtn>
+          </div>
+        )}
         {rows.length > 0 && (
           <div ref={listRef} role="list" aria-label={tr("Commits à réécrire, du plus ancien au plus récent")} className="flex flex-col border border-overlay/10 rounded divide-y divide-overlay/5 max-h-[50vh] overflow-y-auto">
             {rows.map((row, i) => {
@@ -267,6 +283,19 @@ export function InteractiveRebaseDialog({ base, onto = null, onClose }: { base: 
         </div>
       </div>
     </Modal>
+  );
+}
+
+function AllBtn({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      className="text-[11px] text-[var(--color-accent-text)] hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-default"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
   );
 }
 

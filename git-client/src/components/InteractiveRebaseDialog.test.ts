@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { moveItem, validatePlan } from "./InteractiveRebaseDialog";
+import { moveItem, setAllActions, validatePlan } from "./InteractiveRebaseDialog";
+import type { RebaseAction } from "../ipc/commands";
 
 describe("validatePlan", () => {
   it("accepts a regular plan", () => {
@@ -28,5 +29,22 @@ describe("moveItem", () => {
   it("returns the same list when nothing moves", () => {
     const list = ["a", "b"];
     expect(moveItem(list, 1, 1)).toBe(list);
+  });
+});
+
+describe("setAllActions", () => {
+  const rows: { commit: { message: string }; action: RebaseAction; message: string }[] = [
+    { commit: { message: "a" }, action: "reword", message: "a renommé" },
+    { commit: { message: "b" }, action: "squash", message: "" },
+  ];
+
+  it("garde tous les commits avec leur message d'origine, dans le même ordre", () => {
+    expect(setAllActions(rows, "pick").map((r) => [r.action, r.message])).toEqual([["pick", "a"], ["pick", "b"]]);
+  });
+
+  it("supprime tous les commits : le plan est alors refusé tant qu'aucun n'est gardé", () => {
+    const dropped = setAllActions(rows, "drop");
+    expect(dropped.every((r) => r.action === "drop")).toBe(true);
+    expect(validatePlan(dropped)).not.toBeNull();
   });
 });

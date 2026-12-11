@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.24.0](https://github.com/J-Dudek/merathon/compare/v2.23.0...v2.24.0) (2026-12-11)
+
+### Nouveautés
+
+- **rebase :** boutons « Tout garder » et « Tout supprimer » (b4eb5be)
+
 ## [2.23.0](https://github.com/J-Dudek/merathon/compare/v2.22.1...v2.23.0) (2026-12-11)
 
 ### Nouveautés
