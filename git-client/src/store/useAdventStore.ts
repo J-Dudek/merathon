@@ -1,12 +1,12 @@
 import { create } from "zustand";
-import { ADVENT_DAYS, openToday, sanitizeAdvent, type AdventState } from "../lib/advent";
+import { ADVENT_DAYS, openDay, openToday, sanitizeAdvent, type AdventState } from "../lib/advent";
 import { random } from "../lib/milestones";
 import { useDisplayStore } from "./useDisplayStore";
 
 /** Cases ouvertes, partagées entre les fenêtres : relues à chaque action, une autre fenêtre a pu ouvrir la case du jour. */
 const KEY = "merathon.advent";
 
-function load(now: Date): AdventState {
+export function loadAdvent(now: Date): AdventState {
   try {
     const raw = localStorage.getItem(KEY);
     return sanitizeAdvent(raw ? JSON.parse(raw) : null, now.getFullYear());
@@ -40,6 +40,11 @@ interface AdventStore {
   /** Mode dev : ouvre une case au hasard, sans rien enregistrer. */
   preview: () => void;
   dismiss: () => void;
+  /** Calendrier ouvert depuis le menu : on y ouvre les cases restées fermées et on revoit les autres. */
+  dialogOpen: boolean;
+  setDialogOpen: (open: boolean) => void;
+  /** Ouvre la case `day` depuis le calendrier (jamais une case à venir) ; renvoie l'état à jour. */
+  open: (day: number, now?: Date) => AdventState;
 }
 
 let nextId = 1;
@@ -50,7 +55,7 @@ export const useAdventStore = create<AdventStore>((set) => ({
   record: (now = new Date()) => {
     // Désactivé dans les préférences : rien n'est enregistré, les cases seront rattrapées si on le réactive.
     if (!useDisplayStore.getState().adventCalendar) return;
-    const { state, day, caughtUp } = openToday(load(now), now);
+    const { state, day, caughtUp } = openToday(loadAdvent(now), now);
     if (day === null) return;
     save(state);
     set({ current: { id: nextId++, day, opened: state.opened, caughtUp } });
@@ -65,4 +70,15 @@ export const useAdventStore = create<AdventStore>((set) => ({
   },
 
   dismiss: () => set({ current: null }),
+
+  dialogOpen: false,
+  setDialogOpen: (dialogOpen) => set({ dialogOpen }),
+
+  open: (day, now = new Date()) => {
+    // Relu juste avant : une autre fenêtre a pu ouvrir des cases entre-temps.
+    const before = loadAdvent(now);
+    const state = openDay(before, day, now);
+    if (state !== before) save(state);
+    return state;
+  },
 }));

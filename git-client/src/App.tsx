@@ -20,15 +20,17 @@ import { LanguageChooser } from "./components/LanguageChooser";
 import { Toasts } from "./components/Toasts";
 import { Celebration, DevCelebrationButton } from "./components/Celebration";
 import { AdventCalendar, DevAdventButton } from "./components/AdventCalendar";
+import { DevNewYearButton, NewYearWishes } from "./components/NewYearWishes";
 import { openContextMenuFromKeyboard } from "./lib/keyboardContextMenu";
 import { useRepoStore } from "./store/useRepoStore";
 import { useAccountsStore } from "./store/useAccountsStore";
+import { useAdventStore } from "./store/useAdventStore";
 import { defaultSideWidths, fitSideWidths, SIDE_LIMITS, useUiStore, type Side } from "./store/useUiStore";
 import { persistTabSession, useTabsStore, whenSessionRestored } from "./store/useTabsStore";
 import { stepZoom, useDisplayStore } from "./store/useDisplayStore";
 import { loadEmojiData } from "./components/EmojiAssist";
 import { InteractiveRebaseDialog } from "./components/InteractiveRebaseDialog";
-import { BlameViewer, CloneDialog, ConflictViewer, FileEditorDialog, GitMemoDialog, PreferencesDialog } from "./components/lazy";
+import { AdventCalendarDialog, BlameViewer, CloneDialog, ConflictViewer, FileEditorDialog, GitMemoDialog, PreferencesDialog } from "./components/lazy";
 import { openNewWindow, workdirUnwatch, workdirWatch } from "./ipc/commands";
 import { debugLog } from "./store/useDebugLogStore";
 import { chooseAndOpenRepo as openRepoDialog } from "./lib/repoActions";
@@ -75,6 +77,8 @@ export default function App() {
   const fileEditor = useUiStore((s) => s.fileEditor);
   const closeFileEditor = useUiStore((s) => s.closeFileEditor);
   const setMemoOpen = useUiStore((s) => s.setMemoOpen);
+  const adventOpen = useAdventStore((s) => s.dialogOpen);
+  const setAdventOpen = useAdventStore((s) => s.setDialogOpen);
   const rebaseOnto = useUiStore((s) => s.interactiveRebaseOnto);
   const setRebaseBase = useUiStore((s) => s.setInteractiveRebaseBase);
   // Mobile : tirer vers le bas depuis le haut d'un panneau synchronise puis tire (comme l'actualisation d'une messagerie).
@@ -357,6 +361,7 @@ export default function App() {
       {showClone && <CloneDialog onClose={() => setShowClone(false)} />}
       {preferencesOpen && <PreferencesDialog onClose={() => setPreferencesOpen(false)} />}
       {memoOpen && <GitMemoDialog onClose={() => setMemoOpen(false)} />}
+      {adventOpen && <AdventCalendarDialog onClose={() => setAdventOpen(false)} />}
       {fileEditor && repoPath && <FileEditorDialog key={repoPath} repoPath={repoPath} initialFile={fileEditor.file} initialLine={fileEditor.line} onClose={closeFileEditor} />}
       {rebaseBase && repoPath && <InteractiveRebaseDialog base={rebaseBase} onto={rebaseOnto} onClose={() => setRebaseBase(null)} />}
       {folderPicker && <FolderPicker />}
@@ -365,8 +370,10 @@ export default function App() {
       <Toasts />
       <Celebration />
       <AdventCalendar />
+      <NewYearWishes />
       {import.meta.env.DEV && <DevCelebrationButton />}
       {import.meta.env.DEV && <DevAdventButton />}
+      {import.meta.env.DEV && <DevNewYearButton />}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { openUrl } from "../lib/openExternal";
 import { useRepoStore } from "../store/useRepoStore";
 import { confirmAction, useUiStore } from "../store/useUiStore";
 import { useCelebrationStore } from "../store/useCelebrationStore";
+import { useNewYearStore } from "../store/useNewYearStore";
 import { forgeClient } from "../api/forge";
 import { push } from "../ipc/commands";
 import { errorMessage } from "../lib/actions";
@@ -189,6 +190,7 @@ export function PullRequestDialog({ target, onClose }: { target: PullRequestTarg
       const ref = isGitHub ? `#${pr.number}` : `!${pr.number}`;
       notify("success", tr("{value} {ref} créée", { value: isGitHub ? "Pull request" : "Merge request", ref }));
       useCelebrationStore.getState().track("pr");
+      useNewYearStore.getState().record();
       if (warnings.length) notify("error", tr("{ref} créée, mais échec pour {list}", { ref, list: warnings.join(LIST_SEPARATOR) }));
       if (openAfter && pr.url) openUrl(pr.url);
       onClose();

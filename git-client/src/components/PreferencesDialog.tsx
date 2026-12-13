@@ -270,7 +270,7 @@ function AdventToggle() {
         {tr("Ouvrir une case chaque jour")}
       </label>
       <p className="mt-1 pl-6 text-xs text-[var(--color-muted)]">
-        {tr("Les cases des jours sans action sont rattrapées à la suivante, même après une pause.")}
+        {tr("Les cases des jours sans action sont rattrapées à la suivante, même après une pause. Le calendrier s'ouvre aussi depuis le menu du dépôt.")}
       </p>
     </Group>
   );

@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.25.0](https://github.com/J-Dudek/merathon/compare/v2.24.0...v2.25.0) (2026-12-13)
+
+### Nouveautés
+
+- **ui :** retouches de design (b0989d2)
+
 ## [2.24.0](https://github.com/J-Dudek/merathon/compare/v2.23.0...v2.24.0) (2026-12-11)
 
 ### Nouveautés

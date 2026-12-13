@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADVENT_DAYS, adventDay, emptyAdvent, isAdventPush, openToday, sanitizeAdvent, surpriseOf } from "./advent";
+import { ADVENT_DAYS, ADVENT_LAYOUT, adventDay, closedDays, emptyAdvent, isAdventPush, openDay, openToday, sanitizeAdvent, surpriseOf } from "./advent";
 
 /** Date locale : le calendrier suit le jour de l'utilisateur, pas l'UTC. */
 const day = (month: number, date: number, year = 2026) => new Date(year, month - 1, date, 9, 30);
@@ -42,6 +42,50 @@ describe("openToday", () => {
   it("n'ouvre rien hors de l'Avent", () => {
     const state = { year: 2026, opened: [1, 2] };
     expect(openToday(state, day(12, 26))).toEqual({ state, day: null, caughtUp: [] });
+  });
+});
+
+describe("openDay", () => {
+  it("ouvre une case passée restée fermée, ou celle du jour", () => {
+    const state = { year: 2026, opened: [1, 3] };
+    expect(openDay(state, 2, day(12, 13))).toEqual({ year: 2026, opened: [1, 2, 3] });
+    expect(openDay(state, 13, day(12, 13))).toEqual({ year: 2026, opened: [1, 3, 13] });
+  });
+
+  it("ne touche jamais aux cases à venir", () => {
+    const state = { year: 2026, opened: [1] };
+    expect(openDay(state, 14, day(12, 13))).toBe(state);
+    expect(openDay(state, 24, day(12, 13))).toBe(state);
+  });
+
+  it("ne fait rien hors de l'Avent, ni pour une case déjà ouverte ou invalide", () => {
+    const state = { year: 2026, opened: [1] };
+    expect(openDay(state, 1, day(12, 13))).toBe(state);
+    expect(openDay(state, 2, day(12, 26))).toBe(state);
+    expect(openDay(state, 0, day(12, 13))).toBe(state);
+    expect(openDay(state, 2.5, day(12, 13))).toBe(state);
+  });
+
+  it("repart d'un calendrier fermé un nouveau décembre", () => {
+    expect(openDay({ year: 2025, opened: [5, 7] }, 2, day(12, 3))).toEqual({ year: 2026, opened: [2] });
+  });
+});
+
+describe("closedDays", () => {
+  it("liste les cases passées restées fermées et celle du jour, pas les suivantes", () => {
+    expect(closedDays({ year: 2026, opened: [1, 2, 4] }, day(12, 5))).toEqual([3, 5]);
+    expect(closedDays({ year: 2026, opened: [1, 2, 3] }, day(12, 3))).toEqual([]);
+  });
+
+  it("ne compte pas les cases d'une autre année, et rien hors de l'Avent", () => {
+    expect(closedDays({ year: 2025, opened: [1, 2] }, day(12, 2))).toEqual([1, 2]);
+    expect(closedDays(emptyAdvent(2026), day(12, 25))).toEqual([]);
+  });
+});
+
+describe("ADVENT_LAYOUT", () => {
+  it("place chacune des 24 cases une seule fois", () => {
+    expect([...ADVENT_LAYOUT].sort((a, b) => a - b)).toEqual(Array.from({ length: ADVENT_DAYS }, (_, i) => i + 1));
   });
 });
 

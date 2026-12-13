@@ -41,6 +41,32 @@ export function openToday(state: AdventState, now: Date): Opening {
   return { state: { ...current, opened }, day, caughtUp };
 }
 
+/**
+ * Ouvre la case `day` à la main, depuis le calendrier du menu : une case passée restée fermée ou celle du jour,
+ * jamais une case à venir. Renvoie l'état inchangé s'il n'y a rien à ouvrir.
+ */
+export function openDay(state: AdventState, day: number, now: Date): AdventState {
+  const today = adventDay(now);
+  if (today === null || !Number.isInteger(day) || day < 1 || day > today) return state;
+  const current = state.year === now.getFullYear() ? state : emptyAdvent(now.getFullYear());
+  if (current.opened.includes(day)) return current;
+  return { ...current, opened: [...current.opened, day].sort((a, b) => a - b) };
+}
+
+/** Cases qu'on peut encore ouvrir à la date `now` : jours passés restés fermés et jour même. */
+export function closedDays(state: AdventState, now: Date): number[] {
+  const today = adventDay(now);
+  if (today === null) return [];
+  const opened = state.year === now.getFullYear() ? state.opened : [];
+  return Array.from({ length: today }, (_, i) => i + 1).filter((d) => !opened.includes(d));
+}
+
+/**
+ * Disposition des cases dans le calendrier du menu : mélangées comme sur un vrai calendrier de l'Avent,
+ * toujours au même endroit d'une année à l'autre.
+ */
+export const ADVENT_LAYOUT = [7, 15, 2, 21, 11, 18, 4, 23, 9, 13, 1, 17, 20, 6, 12, 24, 3, 16, 10, 22, 5, 14, 19, 8];
+
 /** État relu depuis le stockage : valeurs invalides ignorées. */
 export function sanitizeAdvent(raw: unknown, year: number): AdventState {
   const r = (raw ?? {}) as { year?: unknown; opened?: unknown };

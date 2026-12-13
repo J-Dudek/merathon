@@ -11,6 +11,8 @@ import { milestoneForCommand } from "../lib/milestones";
 import { isAdventPush } from "../lib/advent";
 import { useCelebrationStore } from "../store/useCelebrationStore";
 import { useAdventStore } from "../store/useAdventStore";
+import { isNewYearCommand } from "../lib/newYear";
+import { useNewYearStore } from "../store/useNewYearStore";
 import { debugLog } from "../store/useDebugLogStore";
 import { useDisplayStore } from "../store/useDisplayStore";
 import { tr } from "../i18n";
@@ -62,6 +64,7 @@ async function invoke<T>(cmd: string, args?: InvokeArgs): Promise<T> {
       if (milestone) useCelebrationStore.getState().track(milestone);
       // Un push n'est pas un palier compté, mais il ouvre la case du jour du calendrier de l'Avent.
       else if (isAdventPush(cmd)) useAdventStore.getState().record();
+      if (isNewYearCommand(cmd)) useNewYearStore.getState().record();
     }
     return result;
   } catch (e) {

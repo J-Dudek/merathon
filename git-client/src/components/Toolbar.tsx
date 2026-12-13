@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useRepoStore } from "../store/useRepoStore";
 import { useUiStore } from "../store/useUiStore";
 import { useTabsStore } from "../store/useTabsStore";
-import { AppWindow, Archive, ArchiveRestore, ArrowDown, ArrowUp, BookOpen, ChevronDown, CloudDownload, EllipsisVertical, FileText, FolderOpen, FolderPlus, FolderSync, GitBranch, History, Info, Menu, Monitor, Moon, RefreshCw, Settings, SquarePlus, Sun, Users, X, type LucideIcon } from "lucide-react";
+import { AppWindow, Archive, ArchiveRestore, ArrowDown, ArrowUp, BookOpen, ChevronDown, CloudDownload, EllipsisVertical, FileText, FolderOpen, FolderPlus, FolderSync, Gift, GitBranch, History, Info, Menu, Monitor, Moon, RefreshCw, Settings, SquarePlus, Sun, Users, X, type LucideIcon } from "lucide-react";
 import {
   createBranch, fetchRemote, openNewWindow, pull, stashApply, stashSave,
 } from "../ipc/commands";
@@ -19,9 +19,24 @@ import { hasDesktopFeatures, hasNativeShell, isMobile } from "../lib/platform";
 import { syncOpenRepos, useSyncRunning } from "../lib/autoSync";
 import { useThemeStore } from "../lib/theme";
 import { useDisplayStore, type ThemePreference } from "../store/useDisplayStore";
+import { loadAdvent, useAdventStore } from "../store/useAdventStore";
+import { adventDay, closedDays } from "../lib/advent";
 import logoMark from "../assets/logo-mark.webp";
 import type { RepoInfo } from "../types/git";
 import { tr, trn } from "../i18n";
+
+/** Du 1er au 24 décembre, calendrier activé : ouvrir le calendrier de l'Avent, avec les cases encore à ouvrir. */
+function adventMenu(): MenuEntry[] {
+  const now = new Date();
+  if (adventDay(now) === null || !useDisplayStore.getState().adventCalendar) return [];
+  const closed = closedDays(loadAdvent(now), now).length;
+  return [{
+    label: tr("Calendrier de l'Avent"),
+    icon: Gift,
+    hint: closed > 0 ? trn(closed, "{n} case à ouvrir", "{n} cases à ouvrir") : undefined,
+    action: () => useAdventStore.getState().setDialogOpen(true),
+  }];
+}
 
 /** Position courante affichée dans la barre d'outils. */
 function headLabel(info: RepoInfo): string {
@@ -83,6 +98,7 @@ export function Toolbar({ onClone, onAccounts }: { onClone: () => void; onAccoun
         ? [{ label: tr("Rechercher des mises à jour…"), icon: RefreshCw, action: () => checkForUpdates(true) }]
         : []),
       { label: tr("Mémo Git"), icon: BookOpen, action: () => setMemoOpen(true) },
+      ...adventMenu(),
       { label: tr("À propos de Merathon"), icon: Info, action: () => setPreferencesOpen(true, "about") },
     ];
   }

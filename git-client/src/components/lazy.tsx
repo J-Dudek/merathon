@@ -19,6 +19,7 @@ export const PullRequestReviewDialog = onDemand(() => import("./PullRequestRevie
 export const PullRequestDialog = onDemand(() => import("./PullRequestDialog").then((m) => m.PullRequestDialog));
 export const SshSetupDialog = onDemand(() => import("./SshSetupDialog").then((m) => m.SshSetupDialog));
 export const PreferencesDialog = onDemand(() => import("./PreferencesDialog").then((m) => m.PreferencesDialog));
+export const AdventCalendarDialog = onDemand(() => import("./AdventCalendarDialog").then((m) => m.AdventCalendarDialog));
 export const GitMemoDialog = onDemand(() => import("./GitMemoDialog").then((m) => m.GitMemoDialog));
 export const FileEditorDialog = onDemand(() => import("./FileEditorDialog").then((m) => m.FileEditorDialog));
 export const CloneDialog = onDemand(() => import("./CloneDialog").then((m) => m.CloneDialog));
