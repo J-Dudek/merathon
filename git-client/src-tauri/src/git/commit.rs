@@ -1,5 +1,6 @@
 use git2::{Oid, Repository, RepositoryState};
 use super::error::GitError;
+use super::parse_oid;
 use super::repository::signature;
 
 /// Crée un commit à partir de l'index.
@@ -67,7 +68,7 @@ fn merge_heads(repo: &Repository) -> Result<Vec<Oid>, GitError> {
     raw.lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
-        .map(|l| Oid::from_str(l).map_err(GitError::from))
+        .map(|l| parse_oid(repo, l).map_err(GitError::from))
         .collect()
 }
 

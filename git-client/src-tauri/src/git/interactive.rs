@@ -20,6 +20,7 @@ use git2::{
 };
 use serde::{Deserialize, Serialize};
 use super::error::GitError;
+use super::parse_oid;
 use super::merge::conflicted_paths;
 use super::repository::signature;
 
@@ -146,7 +147,7 @@ struct SavedRebase {
 impl SavedRebase {
     fn mapped(&self, oid: Oid) -> Result<Oid, GitError> {
         match self.mapping.get(&oid.to_string()) {
-            Some(new) => Ok(Oid::from_str(new)?),
+            Some(new) => Ok(Oid::from_str_ext(new, oid.object_format())?),
             None => Ok(oid),
         }
     }
@@ -413,7 +414,7 @@ pub fn interactive_rebase_onto(
 fn plan_step<'r>(repo: &'r Repository, state: &SavedRebase, step: &RebaseStep, original: &Commit) -> Result<Planned<'r>, GitError> {
     if matches!(step.action, RebaseAction::Squash | RebaseAction::Fixup) {
         let target_id = match state.mode {
-            RebaseMode::Linear => Oid::from_str(&state.tip)?,
+            RebaseMode::Linear => parse_oid(repo, &state.tip)?,
             RebaseMode::Preserve => state.mapped(original.parent_id(0)?)?,
         };
         let target = repo.find_commit(target_id)?;
@@ -426,7 +427,7 @@ fn plan_step<'r>(repo: &'r Repository, state: &SavedRebase, step: &RebaseStep, o
     }
 
     if state.mode == RebaseMode::Linear {
-        let tip = repo.find_commit(Oid::from_str(&state.tip)?)?;
+        let tip = repo.find_commit(parse_oid(repo, &state.tip)?)?;
         return Ok(Planned { parents: vec![tip.clone()], onto: tip, squash_target: None, replay: Replay::Pick });
     }
 
@@ -610,7 +611,7 @@ fn stop_info(repo: &Repository, state: &SavedRebase) -> Result<Option<Interactiv
     let Some((index, reason)) = state.stopped else { return Ok(None) };
     let kept: Vec<&RebaseStep> = state.steps.iter().filter(|s| s.action != RebaseAction::Drop).collect();
     let step = &state.steps[index];
-    let commit = repo.find_commit(Oid::from_str(&step.hash)?)?;
+    let commit = repo.find_commit(parse_oid(repo, &step.hash)?)?;
     Ok(Some(InteractiveStop {
         reason,
         short_hash: short(&step.hash).to_string(),
@@ -632,7 +633,7 @@ fn timeline(repo: &Repository, state: &SavedRebase, current: usize) -> Result<Ve
     let mut anchor: Option<usize> = None;
     let mut anchor_of: HashMap<&str, usize> = HashMap::new();
     for (i, step) in state.steps.iter().enumerate() {
-        let commit = repo.find_commit(Oid::from_str(&step.hash)?)?;
+        let commit = repo.find_commit(parse_oid(repo, &step.hash)?)?;
         let status = match i.cmp(&current) {
             std::cmp::Ordering::Less => StepStatus::Done,
             std::cmp::Ordering::Equal => StepStatus::Current,
@@ -691,7 +692,7 @@ fn run(repo: &Repository, mut state: SavedRebase) -> Result<InteractiveOutcome, 
     while state.next < state.steps.len() {
         let index = state.next;
         let step = state.steps[index].clone();
-        let original = repo.find_commit(Oid::from_str(&step.hash)?)?;
+        let original = repo.find_commit(parse_oid(repo, &step.hash)?)?;
 
         if step.action == RebaseAction::Drop {
             if state.mode == RebaseMode::Preserve {
@@ -750,8 +751,8 @@ fn run(repo: &Repository, mut state: SavedRebase) -> Result<InteractiveOutcome, 
 
 fn finish(repo: &Repository, state: &SavedRebase) -> Result<(), GitError> {
     let final_id = match state.mode {
-        RebaseMode::Linear => Oid::from_str(&state.tip)?,
-        RebaseMode::Preserve => state.mapped(Oid::from_str(&state.orig_head)?)?,
+        RebaseMode::Linear => parse_oid(repo, &state.tip)?,
+        RebaseMode::Preserve => state.mapped(parse_oid(repo, &state.orig_head)?)?,
     };
     let tip = repo.find_commit(final_id)?;
     repo.checkout_tree(tip.as_object(), Some(CheckoutBuilder::default().safe()))?;
@@ -763,7 +764,7 @@ fn finish(repo: &Repository, state: &SavedRebase) -> Result<(), GitError> {
         None => repo.set_head_detached(tip.id())?,
     }
     // Permet de revenir en arrière avec `git reset --hard ORIG_HEAD`.
-    repo.reference("ORIG_HEAD", Oid::from_str(&state.orig_head)?, true, "rebase interactif")?;
+    repo.reference("ORIG_HEAD", parse_oid(repo, &state.orig_head)?, true, "rebase interactif")?;
     clear_state(repo);
     Ok(())
 }
@@ -773,7 +774,7 @@ pub fn continue_interactive(repo: &Repository) -> Result<InteractiveOutcome, Git
     let mut state = load_state(repo).ok_or_else(|| err(tr!("Aucun rebase interactif en cours", "No interactive rebase in progress")))?;
     let (index, reason) = state.stopped.ok_or_else(|| err(tr!("Le rebase n'est pas arrêté", "The rebase is not stopped")))?;
     let step = state.steps[index].clone();
-    let original = repo.find_commit(Oid::from_str(&step.hash)?)?;
+    let original = repo.find_commit(parse_oid(repo, &step.hash)?)?;
 
     match reason {
         StopReason::Conflict => {
@@ -840,7 +841,7 @@ pub fn continue_interactive(repo: &Repository) -> Result<InteractiveOutcome, Git
 /// Abandonne le rebase interactif et restaure la branche et la copie de travail d'origine.
 pub fn abort_interactive(repo: &Repository) -> Result<(), GitError> {
     let state = load_state(repo).ok_or_else(|| err(tr!("Aucun rebase interactif en cours", "No interactive rebase in progress")))?;
-    let orig = repo.find_commit(Oid::from_str(&state.orig_head)?)?;
+    let orig = repo.find_commit(parse_oid(repo, &state.orig_head)?)?;
     repo.cleanup_state()?;
     match &state.branch_ref {
         // La branche n'a pas bougé pendant le rebase : elle pointe toujours sur orig_head.

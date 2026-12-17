@@ -1,0 +1,41 @@
+--- a/lib.rs
++++ b/lib.rs
+@@ -2084,7 +2084,7 @@
+     ) -> c_int,
+ >;
+ 
+-pub const GIT_REBASE_NO_OPERATION: usize = usize::max_value();
++pub const GIT_REBASE_NO_OPERATION: usize = usize::MAX;
+ 
+ #[repr(C)]
+ pub struct git_rebase_options {
+--- a/libgit2/src/libgit2/transports/smart_protocol.c
++++ b/libgit2/src/libgit2/transports/smart_protocol.c
+@@ -814,6 +814,13 @@
+ 				len += strlen(GIT_CAP_PUSH_OPTIONS) + 1;
+ 
+ 			len += strlen(GIT_CAP_SIDE_BAND_64K) + 1;
++
++#ifdef GIT_EXPERIMENTAL_SHA256
++			/* Merathon : receive-pack refuse un push sans object-format vers un dépôt SHA-256 */
++			if (push->repo->oid_type != GIT_OID_SHA1)
++				len += strlen(GIT_CAP_OBJECT_FORMAT) +
++				       strlen(git_oid_type_name(push->repo->oid_type)) + 1;
++#endif
+ 		}
+ 
+ 		old_id_len = git_oid_hexsize(git_oid_type(&spec->roid));
+@@ -845,6 +852,13 @@
+ 			}
+ 			git_str_putc(buf, ' ');
+ 			git_str_printf(buf, GIT_CAP_SIDE_BAND_64K);
++#ifdef GIT_EXPERIMENTAL_SHA256
++			if (push->repo->oid_type != GIT_OID_SHA1) {
++				git_str_putc(buf, ' ');
++				git_str_printf(buf, "%s%s", GIT_CAP_OBJECT_FORMAT,
++					git_oid_type_name(push->repo->oid_type));
++			}
++#endif
+ 		}
+ 
+ 		git_str_putc(buf, '\n');

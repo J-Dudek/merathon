@@ -31,7 +31,7 @@ const join = (...parts: unknown[]) => parts.filter((p) => typeof p === "string" 
 const firstLine = (message: unknown) => String(message ?? "").split("\n")[0];
 
 const COMMANDS: Record<string, (a: Args) => string> = {
-  init_repository: (a) => `git init ${quote(a.path)}`,
+  init_repository: (a) => join("git init", a.sha256 ? "--object-format=sha256" : "", quote(a.path)),
   set_identity: (a) =>
     `git config ${a.path ? "" : "--global "}user.name ${quote(a.name)} && git config ${a.path ? "" : "--global "}user.email ${quote(a.email)}`,
 

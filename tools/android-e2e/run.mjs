@@ -133,7 +133,7 @@ async function main() {
 
   await step("Lancement et choix de la langue", async () => {
     app = await App.launch();
-    if ((await app.text()).includes("Langue / Language")) await app.tap("Continuer");
+    await app.chooseLanguage();
     await app.waitText("Ouvre, crée ou clone un dépôt");
   });
 

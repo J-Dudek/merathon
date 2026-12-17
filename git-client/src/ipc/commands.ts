@@ -89,7 +89,8 @@ export interface DeviceFolder {
 export const deviceReposRoot = () => invoke<string>("device_repos_root");
 export const listDeviceFolders = (dir: string) => invoke<DeviceFolder[]>("list_device_folders", { dir });
 export const createDeviceFolder = (dir: string, name: string) => invoke<string>("create_device_folder", { dir, name });
-export const initRepository = (path: string) => invoke<void>("init_repository", { path });
+/** `sha256` : empreintes SHA-256 (`git init --object-format=sha256`) au lieu de SHA-1. */
+export const initRepository = (path: string, sha256 = false) => invoke<void>("init_repository", { path, sha256 });
 /** `repo` : dépôt à ouvrir directement dans la nouvelle fenêtre. Bureau seulement (voir hasNativeShell). */
 export const openNewWindow = (repo: string | null = null) => invoke<void>("open_new_window", { repo });
 

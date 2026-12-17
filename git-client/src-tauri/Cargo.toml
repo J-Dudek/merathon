@@ -1,7 +1,7 @@
 [package]
 name = "merathon"
 default-run = "merathon"
-version = "2.25.0"
+version = "2.26.0"
 description = "Merathon — Git Repository Manager : client Git graphique de bureau"
 authors = ["Julien Dudek"]
 license = "MIT"
@@ -60,7 +60,10 @@ serde = { version = "1", features = ["derive"] }
 # Surveillance du dépôt affiché : diff et statut à jour après une modification externe (voir src/workdir_watch.rs).
 notify = "8"
 serde_json = "1"
-git2 = { version = "0.21", features = ["https", "ssh"] }
+# `unstable-sha256` : dépôts au format SHA-256 (`git init --object-format=sha256`, option « hash algorithm » de GitHub).
+# Les empreintes lues (chaînes hexadécimales) passent par `git::parse_oid`, qui suit le format du dépôt.
+# Le push vers un dépôt SHA-256 demande le libgit2-sys patché de vendor/ (voir [patch.crates-io] en bas).
+git2 = { version = "0.21", features = ["https", "ssh", "unstable-sha256", "vendored-libgit2"] }
 tokio = { version = "1", features = ["full"] }
 thiserror = "1"
 ureq = { version = "2", features = ["json"] }
@@ -122,3 +125,7 @@ ndk-context = "0.1"
 strip = true
 lto = true
 codegen-units = 1
+
+# libgit2 n'annonce pas `object-format=sha256` au push : copie patchée, à retirer quand libgit2 le fera (vendor/README.md).
+[patch.crates-io]
+libgit2-sys = { path = "vendor/libgit2-sys" }

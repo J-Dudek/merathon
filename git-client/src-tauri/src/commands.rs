@@ -113,8 +113,8 @@ pub fn create_device_folder(app: Host, dir: String, name: String) -> Result<Stri
 }
 
 #[command(async)]
-pub fn init_repository(path: String) -> Result<(), GitError> {
-    git::init_repo(&path)
+pub fn init_repository(path: String, sha256: Option<bool>) -> Result<(), GitError> {
+    git::init_repo(&path, sha256.unwrap_or(false))
 }
 
 #[command(async)]

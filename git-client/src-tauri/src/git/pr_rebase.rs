@@ -9,6 +9,7 @@ use git2::{build::CheckoutBuilder, BranchType, ErrorCode, Oid, PushOptions, Reba
 use serde::Serialize;
 use super::auth::{proxy_options, remote_callbacks};
 use super::error::GitError;
+use super::parse_oid;
 use super::remote::CredsLookup;
 use super::repository::signature;
 
@@ -156,7 +157,7 @@ pub fn force_push_pull_request(
     let new_head = repo
         .refname_to_id(&source)
         .map_err(|_| GitError::Other(tr!("Aucun rebase préparé pour cette branche : relance le rebase", "No rebase prepared for this branch: run the rebase again")))?;
-    let expected = Oid::from_str(expected)?;
+    let expected = parse_oid(repo, expected)?;
     let target = format!("refs/heads/{branch}");
 
     let mut remote = repo.find_remote(remote_name)?;

@@ -134,7 +134,7 @@ async function main() {
 
   await step("Lancement et compte GitHub Enterprise", async () => {
     app = await App.launch();
-    if ((await app.text()).includes("Langue / Language")) await app.tap("Continuer");
+    await app.chooseLanguage();
     await app.waitText("Ouvre, crée ou clone un dépôt");
     await menu("Comptes");
     await app.tap("+ Ajouter");

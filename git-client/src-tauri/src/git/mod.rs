@@ -20,8 +20,16 @@ mod files;
 mod blame;
 mod profiles;
 pub mod lfs;
+#[cfg(test)]
+mod sha256_tests;
 
 pub use error::GitError;
+
+/// Lit une empreinte hexadécimale dans le format d'objets du dépôt (SHA-1 ou SHA-256) :
+/// `Oid::from_str` seul refuse les empreintes SHA-256 (64 caractères).
+pub(crate) fn parse_oid(repo: &git2::Repository, hex: &str) -> Result<git2::Oid, git2::Error> {
+    git2::Oid::from_str_ext(hex, repo.object_format())
+}
 pub use auth::{configure_network_timeouts, Credentials};
 pub use repository::{open_repo, trust_repo, repo_info, fix_unreliable_filemode, get_identity, set_identity, RepoInfo, Identity};
 pub use history::{get_commits, get_branches, get_tags, get_commit_details, compare_refs, diff_commits, commit_trailers, CommitInfo, BranchInfo, TagInfo, CommitDetails, CommitFile, RefComparison, CommitTrailers};

@@ -786,6 +786,8 @@ export const en: Record<string, string> = {
   "Initialiser et mettre à jour tous les sous-modules": "Initialize and update all submodules",
   "Initialiser et récupérer": "Initialize and fetch",
   "Initialiser…": "Initialize…",
+  "Initialiser un dépôt": "Initialize a repository",
+  "Empreintes SHA-256 (au lieu de SHA-1)": "SHA-256 hashes (instead of SHA-1)",
   "Installer et redémarrer": "Install and restart",
   "Insérer un emoji": "Insert an emoji",
   "Insérer un emoji (ou taper « : » suivi d'un mot)": "Insert an emoji (or type \":\" followed by a word)",

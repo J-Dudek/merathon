@@ -9,7 +9,7 @@ The `merathon-server` binary is statically linked (musl) with the libraries belo
 
 | Composant / Component | Licence / License |
 |---|---|
-| libgit2 | GPL-2.0 with linking exception |
+| libgit2 (patché, source / patched, source: `git-client/src-tauri/vendor/libgit2-sys`) | GPL-2.0 with linking exception |
 | libssh2 | BSD-3-Clause |
 | OpenSSL 3 | Apache-2.0 |
 | zlib | zlib |

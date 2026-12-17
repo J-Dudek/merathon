@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.26.0](https://github.com/J-Dudek/merathon/compare/v2.25.0...v2.26.0) (2026-12-17)
+
+### Nouveautés
+
+- **init :** choix des empreintes SHA-256 à l'initialisation d'un dépôt (0e84331)
+- **git :** support des dépôts SHA-256 (664f1de)
+
 ## [2.25.0](https://github.com/J-Dudek/merathon/compare/v2.24.0...v2.25.0) (2026-12-13)
 
 ### Nouveautés

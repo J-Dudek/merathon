@@ -1,5 +1,6 @@
 use std::cell::RefCell;
-use git2::{build::RepoBuilder, AutotagOption, BranchType, ErrorCode, FetchOptions, FetchPrune, PushOptions, Repository, RepositoryState};
+use git2::{build::RepoBuilder, AutotagOption, BranchType, ErrorCode, FetchOptions, FetchPrune, ObjectFormat, PushOptions, Repository, RepositoryInitOptions,
+    RepositoryState};
 use serde::Serialize;
 use super::auth::{proxy_options, remote_callbacks, Credentials};
 use super::error::GitError;
@@ -15,8 +16,13 @@ pub struct RemoteInfo {
     pub url: String,
 }
 
-pub fn init_repo(path: &str) -> Result<(), GitError> {
-    Repository::init(path)?;
+/// `sha256` : empreintes SHA-256 (`git init --object-format=sha256`) au lieu de SHA-1.
+pub fn init_repo(path: &str, sha256: bool) -> Result<(), GitError> {
+    let mut opts = RepositoryInitOptions::new();
+    if sha256 {
+        opts.object_format(ObjectFormat::Sha256);
+    }
+    Repository::init_opts(path, &opts)?;
     Ok(())
 }
 
@@ -254,7 +260,7 @@ mod tests {
     fn init_creates_repository() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().to_str().unwrap();
-        init_repo(path).unwrap();
+        init_repo(path, false).unwrap();
         assert!(Repository::open(path).is_ok());
     }
 
@@ -262,9 +268,20 @@ mod tests {
     fn init_on_existing_path_is_ok() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().to_str().unwrap();
-        init_repo(path).unwrap();
+        init_repo(path, false).unwrap();
         // Re-init is idempotent
-        assert!(init_repo(path).is_ok());
+        assert!(init_repo(path, false).is_ok());
+    }
+
+    #[test]
+    fn init_can_choose_sha256() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().to_str().unwrap();
+        init_repo(path, true).unwrap();
+        assert_eq!(Repository::open(path).unwrap().object_format(), git2::ObjectFormat::Sha256);
+        let other = TempDir::new().unwrap();
+        init_repo(other.path().to_str().unwrap(), false).unwrap();
+        assert_eq!(Repository::open(other.path()).unwrap().object_format(), git2::ObjectFormat::Sha1);
     }
 
     #[test]

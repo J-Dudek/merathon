@@ -26,6 +26,33 @@ export function adb(...args) {
   }
 }
 
+/**
+ * Fenêtre système d'Android au premier plan : « … isn't responding » (ANR) ou « … has stopped » d'une autre application
+ * (vu en CI : com.google.android.googlesdksetup sur l'image google_apis). Elle reçoit les gestes d'adb à la place de
+ * Merathon, alors que la lecture de l'interface (CDP) ne la voit pas.
+ */
+const SYSTEM_DIALOG = /Application (Not Responding|Error)/;
+
+function focusedWindow() {
+  return adb("shell", "dumpsys", "window").split("\n").find((l) => l.includes("mCurrentFocus")) ?? "";
+}
+
+/**
+ * Ferme une fenêtre système qui recouvrirait Merathon : Retour vaut « Attendre » (ANR) ou « Fermer » (erreur), et ne
+ * touche pas à l'interface de Merathon puisque celle-ci n'a pas le focus. Renvoie le nombre de fenêtres fermées.
+ */
+export async function dismissSystemDialogs() {
+  let closed = 0;
+  for (let window = focusedWindow(); SYSTEM_DIALOG.test(window); window = focusedWindow()) {
+    if (closed === 5) throw new Error(`fenêtre système toujours au premier plan : ${window.trim()}`);
+    process.stdout.write(`(fenêtre système fermée : ${window.match(/Application [^}]*/)?.[0] ?? window.trim()}) `);
+    adb("shell", "input", "keyevent", "KEYCODE_BACK");
+    closed++;
+    await sleep(800);
+  }
+  return closed;
+}
+
 /** Attend que `fn` renvoie une valeur vraie ; échoue avec `what` après `timeout` ms. */
 export async function waitUntil(fn, { timeout = 20000, interval = 300, what = "condition" } = {}) {
   const end = Date.now() + timeout;
@@ -170,6 +197,7 @@ export class App {
   /** Touche l'élément (vrai geste, via adb), en l'attendant au besoin : visible, activé, immobile et non recouvert. */
   async tap(want, options = {}) {
     const at = await waitUntil(() => this.target(want, options), { timeout: options.timeout ?? 15000, what: `élément « ${want} » (activé, immobile, non recouvert)` });
+    await dismissSystemDialogs();
     adb("shell", "input", "tap", String(at.x), String(at.y));
     await sleep(options.settle ?? 400);
   }
@@ -197,6 +225,7 @@ export class App {
 
   async longPress(want, options = {}) {
     const at = await waitUntil(() => this.target(want, options), { what: `élément « ${want} »` });
+    await dismissSystemDialogs();
     adb("shell", "input", "swipe", String(at.x), String(at.y), String(at.x), String(at.y), "900");
     await sleep(600);
   }
@@ -235,6 +264,16 @@ export class App {
   async waitText(pattern, { timeout = 20000 } = {}) {
     const test = (t) => (typeof pattern === "string" ? t.includes(pattern) : pattern.test(t));
     return waitUntil(async () => test(await this.text()), { timeout, what: `texte ${pattern}` });
+  }
+
+  /**
+   * Premier lancement : valide la langue proposée (français) et attend que la fenêtre se ferme. Un toucher perdu (fenêtre
+   * système passée devant) laissait la fenêtre ouverte sur l'écran d'accueil, et l'étape suivante échouait.
+   */
+  async chooseLanguage() {
+    const open = async () => (await this.text()).includes("Langue / Language");
+    if (!(await open())) return;
+    await this.tapUntil("Continuer", async () => !(await open()), { what: "fermeture du choix de la langue", within: "[role=dialog]" });
   }
 
   /** Commande Tauri, comme l'interface l'appelle. */
