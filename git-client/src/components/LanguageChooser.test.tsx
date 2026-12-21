@@ -38,6 +38,14 @@ describe("LanguageChooser", () => {
     expect(useDisplayStore.getState()).toMatchObject({ language: "fr", languageChosen: true });
   });
 
+  it("proposes the browser's language, and keeps it when closed without choosing", () => {
+    useDisplayStore.setState({ language: "en" });
+    render(<LanguageChooser />);
+    expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useDisplayStore.getState()).toMatchObject({ language: "en", languageChosen: true });
+  });
+
   it("does not ask again once the language is chosen", () => {
     useDisplayStore.setState({ languageChosen: true });
     render(<LanguageChooser />);

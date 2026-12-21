@@ -33,6 +33,7 @@ start "$work/a"
 [ "$(cat "$work/a/token-relu")" = "$token" ] || fail "le jeton relu au démarrage diffère de celui saisi"
 grep -q '^window.MERATHON_URL = "https://merathon.nas.example:8443/x?a=1&b=2";$' "$work/a/target/app/address.js" || fail "adresse de l'icône"
 grep -q '^window.MERATHON_PORT = "8765";$' "$work/a/target/app/address.js" || fail "port de l'icône"
+grep -qx "window.MERATHON_CONFIG = \"$work/a/var/config.env\";" "$work/a/target/app/address.js" || fail "chemin de config.env cité par l'icône"
 
 install "$work/b" "" || fail "installation sans adresse"
 start "$work/b"
@@ -49,5 +50,9 @@ for f in index.html open.js open.css address.js; do
 done
 for f in install_uifile install_uifile_fre; do
     cmp -s "$here/spk/merathon/src/wizard/$f" "$here/../synology/WIZARD_UIFILES/$f" || fail "l'assistant $f diffère de celui de packaging/synology"
+    # Deux champs par page au plus : au-delà, les derniers sortent de la fenêtre de l'assistant de DSM.
+    node -e 'const steps = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+             process.exit(steps.every((s) => s.items.length <= 2) ? 0 : 1)' "$here/spk/merathon/src/wizard/$f" ||
+        fail "l'assistant $f a une page de plus de deux champs"
 done
 echo "OK : service-setup de la recette spksrc"

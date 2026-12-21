@@ -13,9 +13,18 @@ export const LANGUAGE_NAMES: Record<Language, string> = { fr: "Français", en: "
 
 type Params = Record<string, string | number | null | undefined>;
 
-/** Langue de l'interface : celle choisie, le français par défaut. */
-export function resolveLanguage(stored: unknown): Language {
-  return stored === "en" ? "en" : "fr";
+/**
+ * Langue de l'interface : celle choisie, sinon la première des langues préférées du navigateur (ou du système) que
+ * Merathon parle, l'anglais à défaut. Le choix est propre à chaque navigateur : une fenêtre privée ou un nouveau profil,
+ * sur un NAS, affiche donc l'écran de connexion dans la langue du navigateur.
+ */
+export function resolveLanguage(stored: unknown, preferred: readonly string[] = []): Language {
+  if (LANGUAGES.includes(stored as Language)) return stored as Language;
+  for (const tag of preferred) {
+    const base = tag.toLowerCase().split("-")[0];
+    if (LANGUAGES.includes(base as Language)) return base as Language;
+  }
+  return "en";
 }
 
 function storedLanguage(): unknown {
@@ -27,8 +36,16 @@ function storedLanguage(): unknown {
 }
 
 const systemLanguage = typeof navigator === "undefined" ? "fr" : navigator.language;
+function browserLanguages(): readonly string[] {
+  if (typeof navigator === "undefined") return [];
+  return navigator.languages?.length ? navigator.languages : [navigator.language];
+}
+const preferredLanguages = browserLanguages();
 
-export const language: Language = resolveLanguage(storedLanguage());
+/** Langue proposée tant qu'aucune n'est choisie : celle du navigateur (ou du système). */
+export const defaultLanguage: Language = resolveLanguage(undefined, preferredLanguages);
+
+export const language: Language = resolveLanguage(storedLanguage(), preferredLanguages);
 
 /** Paramètre régional des dates et des nombres. */
 export const locale: string = localeOf(language);

@@ -2,6 +2,15 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.26.1](https://github.com/J-Dudek/merathon/compare/v2.26.0...v2.26.1) (2026-12-21)
+
+### Corrections
+
+- **nas :** chemin de config.env cité par l'icône du menu DSM selon le paquet (0048d4b)
+- **deps :** parse5 8.1.1 (GHSA-wp8c-jm64-5g84) (c311ea4)
+- **nas :** assistant d'installation en deux étapes (0a33012)
+- **i18n :** langue du navigateur tant qu'aucune n'est choisie (e554f42)
+
 ## [2.26.0](https://github.com/J-Dudek/merathon/compare/v2.25.0...v2.26.0) (2026-12-17)
 
 ### Nouveautés

@@ -13,17 +13,19 @@ const CONFIRM: Record<Language, string> = { fr: "Continuer", en: "Continue" };
 
 /**
  * Demande la langue tant qu'elle n'a pas été choisie : à la première installation, et au premier lancement après une
- * mise à jour depuis une version sans ce choix. Fermer sans choisir garde le français.
+ * mise à jour depuis une version sans ce choix. La langue proposée est celle de l'interface (celle du navigateur ou du
+ * système, à défaut d'un choix) : fermer sans choisir la garde.
  */
 export function LanguageChooser() {
   const chosen = useDisplayStore((s) => s.languageChosen);
+  const proposed = useDisplayStore((s) => s.language);
   const update = useDisplayStore((s) => s.update);
-  const [selected, setSelected] = useState<Language>("fr");
+  const [selected, setSelected] = useState<Language>(proposed);
 
   if (chosen) return null;
 
   return (
-    <Modal title="Langue / Language" onClose={() => update({ language: "fr", languageChosen: true })}>
+    <Modal title="Langue / Language" onClose={() => update({ languageChosen: true })}>
       <form
         className="p-4 flex flex-col gap-3"
         onSubmit={(e) => {

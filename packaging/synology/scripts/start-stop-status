@@ -14,7 +14,8 @@ PATH="/usr/local/bin:/usr/bin:/bin:/usr/syno/bin:/usr/syno/sbin:$PATH"
 export PATH
 
 # Adresse que l'icône du menu DSM ouvre (voir app/index.html) : celle de config.env, revalidée (le fichier a pu être modifié à la main),
-# et le port du service. Réécrite à chaque démarrage : une mise à jour remplace le dossier du paquet.
+# le port du service, et le chemin de config.env que la page cite (le dossier du paquet porte son nom, différent pour SynoCommunity).
+# Réécrits à chaque démarrage : une mise à jour remplace le dossier du paquet.
 write_icon_address() {
     url="$MERATHON_PUBLIC_URL"
     case "$url" in
@@ -24,7 +25,9 @@ write_icon_address() {
     esac
     port="${MERATHON_BIND##*:}"
     case "$port" in "" | *[!0-9]*) port=8765 ;; esac
-    printf 'window.MERATHON_URL = "%s";\nwindow.MERATHON_PORT = "%s";\n' "$url" "$port" > "$PKGDEST/app/address.js" 2>> "$LOGFILE" \
+    config="$CONFIG"
+    case "$config" in *[!A-Za-z0-9._/-]*) config="" ;; esac
+    printf 'window.MERATHON_URL = "%s";\nwindow.MERATHON_PORT = "%s";\nwindow.MERATHON_CONFIG = "%s";\n' "$url" "$port" "$config" > "$PKGDEST/app/address.js" 2>> "$LOGFILE" \
         || echo "Adresse de l'icône non écrite : $PKGDEST/app/address.js" >> "$LOGFILE"
 }
 

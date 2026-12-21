@@ -2,11 +2,21 @@ import { describe, expect, it } from "vitest";
 import { resolveLanguage, translate, translatePlural } from "./index";
 
 describe("resolveLanguage", () => {
-  it("uses the chosen language, French by default", () => {
-    expect(resolveLanguage("en")).toBe("en");
-    expect(resolveLanguage("fr")).toBe("fr");
-    expect(resolveLanguage(undefined)).toBe("fr");
-    expect(resolveLanguage("de")).toBe("fr");
+  it("uses the chosen language, whatever the browser's", () => {
+    expect(resolveLanguage("en", ["fr-FR"])).toBe("en");
+    expect(resolveLanguage("fr", ["en-US"])).toBe("fr");
+  });
+
+  it("without a choice, uses the first browser language Merathon speaks", () => {
+    expect(resolveLanguage(undefined, ["en-US", "en"])).toBe("en");
+    expect(resolveLanguage(undefined, ["fr-BE"])).toBe("fr");
+    expect(resolveLanguage(undefined, ["de-DE", "FR"])).toBe("fr");
+    expect(resolveLanguage("de", ["en-GB", "fr"])).toBe("en");
+  });
+
+  it("falls back to English when the browser speaks none of them", () => {
+    expect(resolveLanguage(undefined, ["de-DE", "es"])).toBe("en");
+    expect(resolveLanguage(undefined)).toBe("en");
   });
 });
 

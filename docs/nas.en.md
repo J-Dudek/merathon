@@ -9,21 +9,30 @@ the interface to your browser. Repositories stay on the NAS.
    `merathon-<version>-x86_64.spk` (Intel, AMD) or `merathon-<version>-armv8.spk` (64-bit ARM).
 2. **Package Center > Manual Install**: pick the file. DSM warns about a package from an unverified publisher: that is expected,
    the package is not signed by Synology.
-3. The wizard asks for:
+3. The wizard asks, on a first page, for:
    - the **name of the shared folder** that holds the repositories (for example `git`): DSM creates it if it does not exist and
      automatically gives read/write permission to the package's `merathon` system user (DSM 7 forbids packages from running as root);
    - the **access token** (16 characters or more): it is asked for every time you sign in from a browser (a session lasts 12 hours and
      ends when the package restarts); keep it in a password manager;
+
+   then, on a second page:
+   - the **address of Merathon** (optional), opened by its DSM menu icon: see below;
    - whether to enable the **integrated terminal** (off by default).
 4. Copy your repositories into that shared folder (or clone them from Merathon), then open them from the folder picker.
 5. Open Merathon from its DSM menu icon, at `http://<NAS IP>:8765/`, or better through the HTTPS reverse proxy described below.
+
+### The configuration file
+
+The package settings are in `config.env`, owned by the `merathon` user (mode 600, to keep as is): `/var/packages/Merathon/var/config.env`
+for the package from Merathon's releases (or its package source), `/var/packages/merathon/var/config.env` for the SynoCommunity one.
+After a change, stop and start the package.
 
 ### The DSM menu icon
 
 The icon opens a page served by DSM, which leads to Merathon: to the **Merathon address** entered in the wizard (your reverse proxy's, for example
 `https://merathon.mynas.myds.me`), otherwise to `http://<NAS>:8765/`. With no address and DSM over HTTPS, the page explains what to do instead of
-failing. To change the address later: `MERATHON_PUBLIC_URL='https://…'` in `/var/packages/Merathon/var/config.env` (file owned by the `merathon`
-user, mode 600), then stop and start the package.
+failing. To change the address later: `MERATHON_PUBLIC_URL='https://…'` in the [configuration file](#the-configuration-file), then stop and
+start the package.
 
 ### Automatic updates
 
@@ -43,8 +52,8 @@ Port 8765 speaks plain HTTP: the access token travels in clear text. Put Meratho
 2. source: `HTTPS`, your host name, a port (or `merathon.your-nas.example`); destination: `HTTP`, `localhost`, `8765`;
 3. **Custom Header > Create > WebSocket** (Merathon pushes repository changes and the terminal over a WebSocket): it is the **only** header
    needed. Do not tick HSTS on the rule: your DSM domain's own is enough, and enabling it is a lasting commitment;
-4. so that only the proxy reaches the service, set `MERATHON_BIND='127.0.0.1:8765'` in `/var/packages/Merathon/var/config.env`
-   (the file must stay owned by the `merathon` user, mode 600), then stop and start the package. The package does not declare its port to DSM:
+4. so that only the proxy reaches the service, set `MERATHON_BIND='127.0.0.1:8765'` in the
+   [configuration file](#the-configuration-file), then stop and start the package. The package does not declare its port to DSM:
    with the DSM firewall on and no proxy, open port 8765 by hand.
 
 ## "Open" does not work with the NAS name (`mynas.myds.me`)
@@ -59,8 +68,8 @@ Served over HTTP, the interface works; copying to the clipboard uses a fallback.
 ## Sign-in
 
 The package signs in with an **access token**: the sign-in page exchanges it for a session cookie (`HttpOnly`, `SameSite=Strict`) valid for
-12 hours. The token is therefore asked again for each new session, and after the package restarts. It is stored in
-`/var/packages/Merathon/var/config.env` (`MERATHON_TOKEN`), readable by the package user only.
+12 hours. The token is therefore asked again for each new session, and after the package restarts. It is stored in the
+[configuration file](#the-configuration-file) (`MERATHON_TOKEN`), readable by the package user only.
 
 > The server also has a `dsm` mode (recognising the user's DSM session through `authenticate.cgi`). It is **experimental, not validated and not
 > offered by the wizard**: do not enable it in production.

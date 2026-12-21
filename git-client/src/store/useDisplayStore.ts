@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { LANGUAGES, type Language } from "../i18n";
+import { defaultLanguage, LANGUAGES, type Language } from "../i18n";
 import { isMobile } from "../lib/platform";
 
 /** Réglages d'affichage, communs à toutes les fenêtres. */
@@ -63,7 +63,7 @@ export const BACKGROUND_INTERVALS = [15, 30, 60, 180];
 export const defaultNotifications: NotificationSettings = { enabled: true, opened: true, commits: true, comments: true, ci: true, review: true, badge: true, background: false };
 
 export const defaultDisplay: DisplaySettings = {
-  zoom: 1, terminalFontSize: 12, density: isMobile() ? "comfortable" : "normal", syncInterval: 5, theme: "system", language: "fr", languageChosen: false, notifications: defaultNotifications, debugMode: false,
+  zoom: 1, terminalFontSize: 12, density: isMobile() ? "comfortable" : "normal", syncInterval: 5, theme: "system", language: defaultLanguage, languageChosen: false, notifications: defaultNotifications, debugMode: false,
   backgroundInterval: 30, experimentalSsh: false, pullOnLaunch: true, adventCalendar: true,
 };
 

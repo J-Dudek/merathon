@@ -9,22 +9,31 @@ fenêtre) sert l'interface à votre navigateur. Les dépôts restent sur le NAS.
    `merathon-<version>-x86_64.spk` (Intel, AMD) ou `merathon-<version>-armv8.spk` (ARM 64 bits).
 2. **Centre de paquets > Installation manuelle** : choisissez le fichier. DSM signale un paquet d'un éditeur non vérifié : c'est
    normal, le paquet n'est pas signé par Synology.
-3. L'assistant demande :
+3. L'assistant demande, sur une première page :
    - le **nom du dossier partagé** qui contient les dépôts (par exemple `git`) : DSM le crée s'il n'existe pas et donne
      automatiquement les droits de lecture et d'écriture à l'utilisateur système `merathon` du paquet (DSM 7 interdit aux
      paquets d'agir en root) ;
    - le **jeton d'accès** (16 caractères ou plus) : il est demandé à chaque connexion depuis un navigateur (une session dure 12 heures
      et se termine au redémarrage du paquet) ; conservez-le dans un gestionnaire de mots de passe ;
+
+   puis, sur une seconde page :
+   - l'**adresse de Merathon** (facultative), ouverte par son icône du menu DSM : voir plus bas ;
    - l'activation du **terminal intégré** (désactivé par défaut).
 4. Copiez vos dépôts dans ce dossier partagé (ou clonez-les depuis Merathon), puis ouvrez-les depuis le sélecteur de dossiers.
 5. Ouvrez Merathon par son icône du menu DSM, à l'adresse `http://<IP du NAS>:8765/`, ou mieux par le proxy inverse HTTPS décrit plus bas.
+
+### Le fichier de configuration
+
+Les réglages du paquet sont dans `config.env`, fichier à l'utilisateur `merathon` (mode 600, à garder ainsi) : `/var/packages/Merathon/var/config.env`
+pour le paquet des releases de Merathon (ou de sa source de paquets), `/var/packages/merathon/var/config.env` pour celui de SynoCommunity.
+Après une modification, arrêtez et démarrez le paquet.
 
 ### L'icône du menu DSM
 
 L'icône ouvre une page servie par DSM, qui mène à Merathon : à l'**adresse de Merathon** saisie dans l'assistant (celle de votre proxy inverse,
 par exemple `https://merathon.monnas.myds.me`), sinon à `http://<NAS>:8765/`. Sans adresse et avec DSM en HTTPS, la page explique quoi faire au lieu
-d'échouer. Pour changer l'adresse après coup : `MERATHON_PUBLIC_URL='https://…'` dans `/var/packages/Merathon/var/config.env` (fichier à
-l'utilisateur `merathon`, mode 600), puis arrêtez et démarrez le paquet.
+d'échouer. Pour changer l'adresse après coup : `MERATHON_PUBLIC_URL='https://…'` dans le [fichier de configuration](#le-fichier-de-configuration),
+puis arrêtez et démarrez le paquet.
 
 ### Mises à jour automatiques
 
@@ -44,8 +53,8 @@ Le port 8765 parle en HTTP : le jeton d'accès y circule en clair. Placez Merath
 2. source : `HTTPS`, votre nom d'hôte, un port (ou `merathon.votre-nas.example`) ; destination : `HTTP`, `localhost`, `8765` ;
 3. onglet **En-têtes personnalisés > Créer > WebSocket** (Merathon pousse les changements du dépôt et le terminal par WebSocket) : c'est le **seul** en-tête
    nécessaire. Ne cochez pas HSTS sur la règle : celui de votre domaine DSM suffit, et l'activer est un engagement durable ;
-4. pour que seul le proxy joigne le service, passez `MERATHON_BIND='127.0.0.1:8765'` dans `/var/packages/Merathon/var/config.env`
-   (le fichier doit rester à l'utilisateur `merathon`, mode 600), puis arrêtez et démarrez le paquet. Le paquet ne déclare pas son port à DSM :
+4. pour que seul le proxy joigne le service, passez `MERATHON_BIND='127.0.0.1:8765'` dans le
+   [fichier de configuration](#le-fichier-de-configuration), puis arrêtez et démarrez le paquet. Le paquet ne déclare pas son port à DSM :
    avec le pare-feu de DSM actif et sans proxy, ouvrez le port 8765 à la main.
 
 ## « Ouvrir » ne marche pas avec le nom du NAS (`monnas.myds.me`)
@@ -60,8 +69,8 @@ Servie en HTTP, l'interface fonctionne ; la copie dans le presse-papiers passe p
 ## Connexion
 
 Le paquet se connecte par **jeton d'accès** : la page de connexion l'échange contre un cookie de session (`HttpOnly`, `SameSite=Strict`) valable
-12 heures. Le jeton est donc redemandé à chaque nouvelle session, et après un redémarrage du paquet. Il est enregistré dans
-`/var/packages/Merathon/var/config.env` (`MERATHON_TOKEN`), lisible par le seul utilisateur du paquet.
+12 heures. Le jeton est donc redemandé à chaque nouvelle session, et après un redémarrage du paquet. Il est enregistré dans le
+[fichier de configuration](#le-fichier-de-configuration) (`MERATHON_TOKEN`), lisible par le seul utilisateur du paquet.
 
 > Le serveur contient aussi un mode `dsm` (reconnaître la session DSM de l'utilisateur par `authenticate.cgi`). Il est **expérimental, non validé
 > et non proposé par l'assistant** : ne l'activez pas en production.

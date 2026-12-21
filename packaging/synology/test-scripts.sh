@@ -50,10 +50,12 @@ config="$work/var/config.env"
 sed -i "s|^MERATHON_BIND=.*|MERATHON_BIND=127.0.0.1:$port|" "$config"
 grep -q "^MERATHON_TERMINAL=0$" "$config" || fail "terminal : désactivé attendu"
 grep -q "^MERATHON_PUBLIC_URL='https://merathon.nas.example:8443/x?a=1&b=2'$" "$config" || fail "adresse de l'icône absente de la configuration"
-( PKGDEST="$work/target"; LOGFILE="$work/l"; . "$config"; eval "$(sed -n '/^write_icon_address() {/,/^}/p' "$here/scripts/start-stop-status")"; write_icon_address )
+( PKGDEST="$work/target"; LOGFILE="$work/l"; CONFIG="$config"; . "$config"; eval "$(sed -n '/^write_icon_address() {/,/^}/p' "$here/scripts/start-stop-status")"; write_icon_address )
 grep -q '^window.MERATHON_URL = "https://merathon.nas.example:8443/x?a=1&b=2";$' "$work/target/app/address.js" || fail "adresse de l'icône mal écrite"
-( PKGDEST="$work/target"; LOGFILE="$work/l"; MERATHON_BIND=0.0.0.0:8765; MERATHON_PUBLIC_URL='https://x/";alert(1)//'; eval "$(sed -n '/^write_icon_address() {/,/^}/p' "$here/scripts/start-stop-status")"; write_icon_address )
+grep -qx "window.MERATHON_CONFIG = \"$config\";" "$work/target/app/address.js" || fail "chemin de config.env cité par l'icône"
+( PKGDEST="$work/target"; LOGFILE="$work/l"; CONFIG='/x/";alert(1)//'; MERATHON_BIND=0.0.0.0:8765; MERATHON_PUBLIC_URL='https://x/";alert(1)//'; eval "$(sed -n '/^write_icon_address() {/,/^}/p' "$here/scripts/start-stop-status")"; write_icon_address )
 grep -q '^window.MERATHON_URL = "";$' "$work/target/app/address.js" || fail "une adresse modifiée à la main et dangereuse doit être ignorée"
+grep -q '^window.MERATHON_CONFIG = "";$' "$work/target/app/address.js" || fail "un chemin de config.env dangereux doit être ignoré"
 grep -q "^MERATHON_ALLOWED_ROOTS='$work/volume1/reposx'$" "$config" || fail "dossier des dépôts absent de la configuration"
 
 # Une mise à jour silencieuse (aucune réponse d'assistant) garde la configuration existante.
