@@ -14,15 +14,40 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Appareil momentanément injoignable (vu en CI) : la commande n'a pas été exécutée, elle peut être relancée. */
 const OFFLINE = /device offline|device '.*' not found|no devices\/emulators found/;
 
+/** Redirections de ports ouvertes (`adb reverse` / `adb forward`), par sens et port d'écoute. */
+const redirections = new Map();
+
 export function adb(...args) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return execFileSync("adb", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+      const out = execFileSync("adb", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+      if (args[0] === "reverse" || args[0] === "forward") {
+        if (args[1] === "--remove-all") {
+          for (const [key, r] of redirections) if (r[0] === args[0]) redirections.delete(key);
+        } else if (args[1] === "--remove") redirections.delete(`${args[0]} ${args[2]}`);
+        else if (args.length === 3) redirections.set(`${args[0]} ${args[1]}`, args);
+      }
+      return out;
     } catch (e) {
       if (attempt === 3 || !OFFLINE.test(`${e.stderr ?? ""}${e.message ?? ""}`)) throw e;
       process.stderr.write(`(adb : appareil hors ligne, nouvel essai de « adb ${args.join(" ")} »)\n`);
       execFileSync("adb", ["wait-for-device"], { stdio: "ignore", timeout: 60000 });
+      // Une reconnexion efface les redirections : sans elles, l'application ne joint plus les serveurs de test.
+      for (const r of redirections.values()) execFileSync("adb", r, { stdio: "ignore" });
     }
+  }
+}
+
+/**
+ * Rétablit les redirections `adb reverse` disparues : une reconnexion d'adb entre deux commandes les efface sans
+ * qu'aucune ne signale d'erreur.
+ */
+export function ensureReverse() {
+  const open = adb("reverse", "--list");
+  for (const r of redirections.values()) {
+    if (r[0] !== "reverse" || open.includes(` ${r[1]} ${r[2]}`)) continue;
+    process.stdout.write(`(redirection ${r[1]} perdue par adb, rétablie) `);
+    adb(...r);
   }
 }
 
@@ -273,6 +298,8 @@ export class App {
   async chooseLanguage() {
     const open = async () => (await this.text()).includes("Langue / Language");
     if (!(await open())) return;
+    // Tant que rien n'est choisi, l'interface suit la langue de l'appareil : anglais sur un émulateur par défaut.
+    await this.tapUntil("Français", async () => (await this.text()).includes("Continuer"), { what: "passage de l'interface en français", within: "[role=dialog]" });
     await this.tapUntil("Continuer", async () => !(await open()), { what: "fermeture du choix de la langue", within: "[role=dialog]" });
   }
 

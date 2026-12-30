@@ -296,7 +296,8 @@ Les installeurs sont générés dans `git-client/src-tauri/target/release/bundle
      - `feat!:` ou `BREAKING CHANGE:` → version majeure,
      - `feat:` → version mineure,
      - `fix:`, `perf:`, `refactor:`, `build:` ou message libre → correctif,
-     - uniquement `docs:`, `ci:`, `test:`, `chore:`, `style:` → pas de release ;
+     - uniquement `docs:`, `ci:`, `test:`, `chore:`, `style:` ou `build(deps-dev):` (dépendances de développement) → pas de release ;
+     - les commits de merge (« Merge pull request … ») sont ignorés : seuls comptent ceux de la branche fusionnée ;
   3. génération des paquets Linux (`.deb`, `.AppImage`), Windows (`.msi`, `.exe`), Android (`.apk` arm64 signé) et NAS (`.spk` x86_64 et ARM 64 bits, interface web pour la recette SynoCommunity, image Docker sur `ghcr.io`) avec la nouvelle version appliquée (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`), pendant que les tests tournent ; rien n'est encore publié ;
   4. seulement si **les tests et tous les paquets** réussissent : commit `chore(release): vX.Y.Z` sur `main`, tag `vX.Y.Z` et release GitHub, publiée automatiquement. Le commit de version est vérifié identique aux fichiers dont les paquets ont été générés. Si un test ou une plateforme échoue, rien n'est tagué ni publié ; seul le NAS fait exception : son échec n'empêche pas la release du bureau et d'Android, qui paraît alors sans ses paquets. La release publie aussi `packages.json`, la source de paquets à ajouter dans le Centre de paquets de DSM.
 

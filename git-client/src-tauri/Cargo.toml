@@ -1,7 +1,7 @@
 [package]
 name = "merathon"
 default-run = "merathon"
-version = "2.26.1"
+version = "2.26.2"
 description = "Merathon — Git Repository Manager : client Git graphique de bureau"
 authors = ["Julien Dudek"]
 license = "MIT"
@@ -53,46 +53,48 @@ tauri-plugin-notification = { version = "~2.5.0", optional = true }
 axum = { version = "0.8", features = ["ws"], optional = true }
 # Table des commandes du serveur : chaque `#[command]` s'y inscrit (voir macros/src/lib.rs).
 inventory = { version = "0.3", optional = true }
-tower-http = { version = "0.6", features = ["fs", "set-header"], optional = true }
+tower-http = { version = "0.7", features = ["fs", "set-header"], optional = true }
 futures-util = { version = "0.3", optional = true }
-getrandom = { version = "0.3", optional = true }
+getrandom = { version = "0.4", optional = true }
 serde = { version = "1", features = ["derive"] }
 # Surveillance du dépôt affiché : diff et statut à jour après une modification externe (voir src/workdir_watch.rs).
-notify = "8"
+notify = "9"
 serde_json = "1"
-# `unstable-sha256` : dépôts au format SHA-256 (`git init --object-format=sha256`, option « hash algorithm » de GitHub).
-# Les empreintes lues (chaînes hexadécimales) passent par `git::parse_oid`, qui suit le format du dépôt.
-# Le push vers un dépôt SHA-256 demande le libgit2-sys patché de vendor/ (voir [patch.crates-io] en bas).
-git2 = { version = "0.21", features = ["https", "ssh", "unstable-sha256", "vendored-libgit2"] }
+# Dépôts au format SHA-256 (`git init --object-format=sha256`, option « hash algorithm » de GitHub) : pris en charge
+# sans option depuis libgit2 2.0. Les empreintes lues (chaînes hexadécimales) passent par `git::parse_oid`, qui suit le
+# format du dépôt.
+git2 = { version = "0.22", features = ["https", "ssh", "vendored-libgit2"] }
 tokio = { version = "1", features = ["full"] }
-thiserror = "1"
-ureq = { version = "2", features = ["json"] }
+thiserror = "2"
+# Sans les fonctionnalités par défaut : elles amènent aws-lc-rs, alors que rustls utilise ici ring (voir src/http.rs).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "gzip", "json"] }
 # TLS des appels aux forges : autorités du système (certificats d'entreprise) en plus de celles de Mozilla.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-native-certs = "0.8"
-webpki-roots = "1"
-# Création et lecture des clés SSH (voir src/ssh_setup.rs). Sans `std` ni les fonctionnalités par défaut : elles feraient
-# entrer dans Cargo.lock, même sans les compiler, crypto-bigint (RUSTSEC-2026-0387) et rsa (RUSTSEC-2023-0071).
-# Sans `ed25519` non plus : elle amène curve25519-dalek 4 (RUSTSEC-2026-0620, sans correctif en 4.x). La clé publique
-# est calculée par ring, déjà utilisé par rustls.
-ssh-key = { version = "0.6", default-features = false, features = ["encryption", "getrandom"] }
+webpki-root-certs = "1"
+# Création et lecture des clés SSH (voir src/ssh_setup.rs). Sans les fonctionnalités par défaut ni `ed25519` ou `rsa` :
+# la clé publique est calculée par ring, déjà utilisé par rustls, et ces crates cryptographiques n'entrent pas dans
+# Cargo.lock.
+ssh-key = { version = "0.7", default-features = false, features = ["encryption", "getrandom", "sha2"] }
 ring = "0.17"
 
 [dev-dependencies]
 tempfile = "3"
 # Client WebSocket des tests du serveur (tests/server_http.rs).
-tokio-tungstenite = "0.26"
+tokio-tungstenite = "0.30"
 # Tests du SSH Android sur le bureau (ssh_native.rs, ssh_signer.rs) : mêmes crates que la cible Android, plus une clé
 # P-256 logicielle (ring, déjà utilisé par rustls) à la place de l'Android Keystore. Aucune crate ajoutée à Cargo.lock.
 base64ct = "1"
 libc = "0.2"
-libgit2-sys = "0.18"
+libgit2-sys = "0.19"
 
 # Notifications Linux par une connexion D-Bus gardée ouverte (voir src/notifications.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = { version = "5", optional = true }
+# Version 5, comme tauri-plugin-opener et keyring : la 6 n'a plus d'API synchrone.
+# 5.19.2 au moins : RUSTSEC-2026-0724, 0740 et 0741 (zvariant).
+zbus = { version = "5.19.2", optional = true }
 # Sous WSL, notification Windows par `powershell.exe -EncodedCommand` (voir src/notifications.rs).
-base64 = { version = "0.22", optional = true }
+base64 = { version = "0.23", optional = true }
 
 # Bureau seulement : mises à jour automatiques, redémarrage, trousseau du système et terminal intégré.
 # Sur Android et iOS, il n'y a ni shell, ni trousseau, ni mises à jour hors du store.
@@ -102,7 +104,7 @@ base64 = { version = "0.22", optional = true }
 # jamais d'archive .zip / .tar.gz ; elle n'apportait que la crate zip 4.x (RUSTSEC-2026-0367/0368/0369).
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"], optional = true }
 tauri-plugin-process = { version = "2", optional = true }
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"], optional = true }
+keyring = { version = "4", optional = true }
 portable-pty = { version = "0.9", optional = true }
 
 # Android : OpenSSL (utilisé par libgit2 pour HTTPS et libssh2) n'existe pas sur le système ; il est compilé avec le projet.
@@ -110,7 +112,7 @@ portable-pty = { version = "0.9", optional = true }
 [target.'cfg(target_os = "android")'.dependencies]
 openssl-sys = { version = "0.9", features = ["vendored"] }
 # Autorités de certification du système données à libgit2 (voir src/device_storage.rs).
-libgit2-sys = "0.18"
+libgit2-sys = "0.19"
 # SSH sans OpenSSH (src/ssh_native.rs, src/ssh_signer.rs) : encodage des clés et allocation de la signature rendue à libssh2.
 base64ct = "1"
 libc = "0.2"
@@ -125,7 +127,3 @@ ndk-context = "0.1"
 strip = true
 lto = true
 codegen-units = 1
-
-# libgit2 n'annonce pas `object-format=sha256` au push : copie patchée, à retirer quand libgit2 le fera (vendor/README.md).
-[patch.crates-io]
-libgit2-sys = { path = "vendor/libgit2-sys" }

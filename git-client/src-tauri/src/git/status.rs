@@ -25,8 +25,9 @@ pub struct FileStatus {
 }
 
 pub fn get_status(repo: &Repository) -> Result<Vec<FileStatus>, GitError> {
+    // `update_index(false)` : une lecture n'écrit pas l'index, dont chaque modification relance celle-ci (workdir_watch.rs).
     let mut opts = StatusOptions::new();
-    opts.include_untracked(true).recurse_untracked_dirs(true).renames_head_to_index(true);
+    opts.include_untracked(true).recurse_untracked_dirs(true).renames_head_to_index(true).update_index(false);
     let statuses = repo.statuses(Some(&mut opts))?;
 
     let files = statuses
@@ -193,7 +194,7 @@ pub fn discard_paths(repo: &Repository, paths: &[String]) -> Result<(), GitError
         let mut cb = CheckoutBuilder::new();
         cb.force();
         for p in &to_checkout {
-            cb.path(p);
+            cb.path(p)?;
         }
         // Restaure depuis l'index : les modifications indexées sont conservées.
         repo.checkout_index(None, Some(&mut cb))?;

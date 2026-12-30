@@ -19,7 +19,8 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 use ssh_key::{
     private::{Ed25519Keypair, Ed25519PrivateKey},
     public::Ed25519PublicKey,
-    rand_core::OsRng,
+    getrandom::SysRng,
+    rand_core::UnwrapErr,
     HashAlg, LineEnding, PrivateKey, PublicKey,
 };
 
@@ -195,7 +196,7 @@ pub fn create_key(dir: &Path, name: Option<&str>, comment: &str, passphrase: Opt
 /// Clé publique calculée par ring : voir `ssh-key` dans Cargo.toml.
 #[cfg(not(target_os = "android"))]
 fn new_ed25519_key() -> Result<PrivateKey, String> {
-    let private = Ed25519PrivateKey::random(&mut OsRng);
+    let private = Ed25519PrivateKey::random(&mut UnwrapErr(SysRng));
     let pair = Ed25519KeyPair::from_seed_unchecked(private.as_ref()).map_err(|e| e.to_string())?;
     let public = Ed25519PublicKey::try_from(pair.public_key().as_ref()).map_err(|e| e.to_string())?;
     Ok(PrivateKey::from(Ed25519Keypair { public, private }))
@@ -218,7 +219,7 @@ fn create_key_file(dir: &Path, name: Option<&str>, comment: &str, passphrase: Op
     key.set_comment(comment.replace(['\n', '\r'], " "));
     let public = key.public_key().to_openssh().map_err(|e| e.to_string())?;
     let key = match passphrase.filter(|p| !p.is_empty()) {
-        Some(p) => key.encrypt(&mut OsRng, p).map_err(|e| e.to_string())?,
+        Some(p) => key.encrypt(&mut SysRng, p).map_err(|e| e.to_string())?,
         None => key,
     };
     let pem = key.to_openssh(LineEnding::LF).map_err(|e| e.to_string())?;

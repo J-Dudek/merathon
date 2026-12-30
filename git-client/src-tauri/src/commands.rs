@@ -773,7 +773,7 @@ fn default_push_remote(repo: &Repository, branch: &str) -> Result<String, GitErr
         }
     }
     let remotes = repo.remotes()?;
-    let names: Vec<&str> = remotes.iter().filter_map(|r| r.ok().flatten()).collect();
+    let names: Vec<&str> = remotes.iter().filter_map(|r| r.ok()).collect();
     if names.contains(&"origin") {
         return Ok("origin".into());
     }
@@ -813,7 +813,7 @@ pub async fn lfs_pull(app: Host, path: String) -> Result<(), GitError> {
             let remote = if r.find_remote("origin").is_ok() {
                 "origin".to_string()
             } else {
-                r.remotes()?.iter().filter_map(|r| r.ok().flatten()).next().unwrap_or("origin").to_string()
+                r.remotes()?.iter().filter_map(|r| r.ok()).next().unwrap_or("origin").to_string()
             };
             git::lfs::lfs_pull(r, creds(&remote_url(r, &remote)).as_ref())
         })

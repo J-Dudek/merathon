@@ -35,7 +35,7 @@ pub fn list_files(repo: &Repository) -> Result<Vec<String>, GitError> {
         }
     }
     let mut options = StatusOptions::new();
-    options.include_untracked(true).recurse_untracked_dirs(true).include_ignored(false).exclude_submodules(true);
+    options.include_untracked(true).recurse_untracked_dirs(true).include_ignored(false).exclude_submodules(true).update_index(false);
     for status in repo.statuses(Some(&mut options))?.iter() {
         if status.status().is_wt_new() {
             if let Ok(path) = status.path() {

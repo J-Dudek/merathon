@@ -43,7 +43,7 @@ pub fn get_diff(repo: &Repository, file_path: &str, staged: bool) -> Result<File
 /// Utilisé à la fois pour l'affichage et pour l'indexation partielle : les index de lignes coïncident.
 pub(crate) fn workdir_file_diff<'r>(repo: &'r Repository, file_path: &str, staged: bool) -> Result<Diff<'r>, GitError> {
     let mut opts = DiffOptions::new();
-    opts.pathspec(file_path).disable_pathspec_match(true);
+    opts.pathspec(file_path)?.disable_pathspec_match(true);
 
     let diff = if staged {
         let head_tree = repo
@@ -55,7 +55,9 @@ pub(crate) fn workdir_file_diff<'r>(repo: &'r Repository, file_path: &str, stage
         // Sans ces options, un fichier non suivi n'a aucun contenu dans le diff.
         opts.include_untracked(true)
             .recurse_untracked_dirs(true)
-            .show_untracked_content(true);
+            .show_untracked_content(true)
+            // Comme dans status.rs : afficher un diff n'écrit pas l'index.
+            .update_index(false);
         repo.diff_index_to_workdir(None, Some(&mut opts))?
     };
     Ok(diff)
@@ -68,7 +70,7 @@ pub fn get_commit_file_diff(repo: &Repository, hash: &str, file_path: &str) -> R
     let parent_tree = commit.parent(0).ok().map(|p| p.tree()).transpose()?;
 
     let mut opts = DiffOptions::new();
-    opts.pathspec(file_path);
+    opts.pathspec(file_path)?;
     let diff = repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), Some(&mut opts))?;
 
     collect_file_diff(&diff, file_path)
@@ -79,7 +81,7 @@ pub fn get_compare_file_diff(repo: &Repository, base: &str, head: &str, file_pat
     let base_tree = repo.revparse_single(base)?.peel_to_tree()?;
     let head_tree = repo.revparse_single(head)?.peel_to_tree()?;
     let mut opts = DiffOptions::new();
-    opts.pathspec(file_path);
+    opts.pathspec(file_path)?;
     let diff = repo.diff_tree_to_tree(Some(&base_tree), Some(&head_tree), Some(&mut opts))?;
     collect_file_diff(&diff, file_path)
 }

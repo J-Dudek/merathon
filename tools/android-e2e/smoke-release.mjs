@@ -27,7 +27,7 @@ function screen() {
     // Un champ de saisie porte son libellé dans `hint` (aria-label), son contenu dans `text`.
     const labels = [attr("text"), attr("content-desc"), attr("hint")].filter(Boolean);
     return { labels, cls: attr("class"), x: (x1 + x2) >> 1, y: (y1 + y2) >> 1, w: x2 - x1, h: y2 - y1 };
-  }).filter((n) => n.labels.length && n.w > 0 && n.h > 0);
+  }).filter((n) => (n.labels.length || n.cls.endsWith("EditText")) && n.w > 0 && n.h > 0);
 }
 
 const matches = (n, want) => n.labels.some((l) => (want instanceof RegExp ? want.test(l) : l === want));
@@ -47,12 +47,19 @@ async function tap(want, { clickable = false } = {}) {
 }
 
 /** Saisie au clavier de l'appareil (ASCII sans espace), vérifiée : le formulaire peut encore bouger au moment du toucher. */
-async function typeInto(want, text) {
+async function typeInto(want, text, position) {
+  // Android 17 (API 37) ne donne plus le libellé des champs d'une WebView (`hint` vide) : le champ est alors pris par sa position.
+  const locate = () => {
+    const nodes = screen();
+    return find(nodes, want) ?? nodes.filter((n) => n.cls.endsWith("EditText"))[position];
+  };
   for (let attempt = 0; attempt < 3; attempt++) {
-    await tap(want);
+    const target = await waitUntil(locate, { timeout: 15000, interval: 500, what: `champ « ${want} »` });
+    adb("shell", "input", "tap", String(target.x), String(target.y));
+    await sleep(700);
     adb("shell", "input", "text", text);
     await sleep(400);
-    const field = find(screen(), want);
+    const field = locate();
     // Un champ masqué (token) n'expose que des points : sa longueur suffit.
     if (field && field.labels.some((l) => l.includes(text) || (/^•+$/.test(l) && l.length >= text.length))) return;
   }
@@ -106,6 +113,8 @@ async function main() {
   await step("Lancement (release)", async () => {
     adb("shell", "am", "start", "-n", ACTIVITY);
     await waitFor("Langue / Language", 30000);
+    // Sans choix, l'interface suit la langue de l'appareil.
+    await tap("Français");
     await tap("Continuer");
     await waitFor(/Ouvre, crée ou clone un dépôt/);
   });
@@ -115,8 +124,8 @@ async function main() {
     await tap("Comptes");
     await tap("+ Ajouter");
     await tap("GitHub Enterprise");
-    await typeInto("Adresse de l'instance GitHub Enterprise", `http://localhost:${PORT}`);
-    await typeInto("Token d'accès personnel", "ghp_faux_token_release");
+    await typeInto("Adresse de l'instance GitHub Enterprise", `http://localhost:${PORT}`, 2);
+    await typeInto("Token d'accès personnel", "ghp_faux_token_release", 3);
     await hideKeyboard();
     await tap("Connecter");
     await waitFor(/camille · localhost/);
@@ -129,7 +138,7 @@ async function main() {
     await hideKeyboard();
     await tap("Cloner", { clickable: true });
     await waitFor(/Dépôt cloné dans/, 60000);
-    await waitFor("Documente le lancement");
+    await waitFor(/Documente le lancement/);
   });
 
   await step("Pont JNI vers le Keystore (préservé par R8)", async () => {

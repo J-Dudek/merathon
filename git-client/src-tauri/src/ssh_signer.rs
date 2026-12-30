@@ -440,7 +440,7 @@ mod tests {
     fn creates_a_libgit2_credential_for_the_device_key() {
         let context = SignContext::new(SoftwareSigner::generate());
         let cred = context.credential("git").unwrap();
-        assert_eq!(cred.credtype(), libgit2_sys::GIT_CREDTYPE_SSH_CUSTOM);
+        assert_eq!(cred.credtype(), libgit2_sys::GIT_CREDENTIAL_SSH_CUSTOM);
         assert!(context.credential("nul\0byte").is_err());
     }
 }

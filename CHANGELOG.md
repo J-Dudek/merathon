@@ -2,6 +2,18 @@
 
 Toutes les évolutions notables de Merathon, générées à partir des messages de commit.
 
+## [2.26.2](https://github.com/J-Dudek/merathon/compare/v2.26.1...v2.26.2) (2026-12-30)
+
+### Corrections
+
+- **deps :** zbus 5.19.2 et zvariant 5.15.2 (RUSTSEC-2026-0724, 0740, 0741) (173b7ae)
+
+### Autres changements
+
+- **android :** Gradle 9.9, AGP 9.5, Kotlin 2.5 et bibliothèques AndroidX (c6a9374)
+- **deps :** mise à jour des crates Rust, dont git2 0.22 et libgit2 2.0 (b39363f)
+- **deps :** mise à jour des paquets npm (80721b4)
+
 ## [2.26.1](https://github.com/J-Dudek/merathon/compare/v2.26.0...v2.26.1) (2026-12-21)
 
 ### Corrections

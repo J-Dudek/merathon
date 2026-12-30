@@ -37,15 +37,23 @@ async fn start_with(configure: impl FnOnce(&mut Config)) -> Server {
     Server { addr, _dir: dir }
 }
 
+/// Agent qui rend les réponses 4xx et 5xx comme les autres.
+fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder().http_status_as_error(false).proxy(None).build().into()
+}
+
 /// Appelle une commande : `Ok(valeur)`, ou `Err((statut, corps))`.
 async fn call(server: &Server, window: &str, cmd: &str, args: Value) -> Result<Value, (u16, Value)> {
     let url = format!("http://{}/api/invoke/{cmd}", server.addr);
     let window = window.to_string();
     tokio::task::spawn_blocking(move || {
-        match ureq::post(&url).set("X-Merathon-Window", &window).send_json(args) {
-            Ok(response) => Ok(response.into_json::<Value>().unwrap()),
-            Err(ureq::Error::Status(code, response)) => Err((code, response.into_json::<Value>().unwrap_or(Value::Null))),
-            Err(e) => panic!("{e}"),
+        let mut response = agent().post(&url).header("X-Merathon-Window", &window).send_json(args).unwrap();
+        let status = response.status().as_u16();
+        let body = response.body_mut().read_json::<Value>();
+        if status >= 400 {
+            Err((status, body.unwrap_or(Value::Null)))
+        } else {
+            Ok(body.unwrap())
         }
     })
     .await
@@ -57,7 +65,7 @@ async fn serves_the_interface_and_rejects_unknown_commands() {
     let server = start().await;
     let page = tokio::task::spawn_blocking({
         let url = format!("http://{}/", server.addr);
-        move || ureq::get(&url).call().unwrap().into_string().unwrap()
+        move || agent().get(&url).call().unwrap().body_mut().read_to_string().unwrap()
     })
     .await
     .unwrap();
@@ -128,22 +136,18 @@ const TOKEN: &str = "un-jeton-de-test-assez-long";
 
 fn raw(server: &Server, method: &str, path: &str, headers: &[(&str, &str)], body: Option<Value>) -> (u16, String, Vec<(String, String)>) {
     let url = format!("http://{}{path}", server.addr);
-    let mut request = ureq::request(method, &url);
+    let mut request = ureq::http::Request::builder().method(method).uri(&url);
     for (name, value) in headers {
-        request = request.set(name, value);
+        request = request.header(*name, *value);
     }
     let result = match body {
-        Some(body) => request.send_json(body),
-        None => request.call(),
+        Some(body) => agent().run(request.header("Content-Type", "application/json").body(body.to_string()).unwrap()),
+        None if method == "GET" => agent().run(request.body(()).unwrap()),
+        None => agent().run(request.body(String::new()).unwrap()),
     };
-    let response = match result {
-        Ok(response) | Err(ureq::Error::Status(_, response)) => response,
-        Err(e) => panic!("{e}"),
-    };
-    let status = response.status();
-    let names: Vec<String> = response.headers_names();
-    let headers = names.iter().map(|n| (n.clone(), response.header(n).unwrap_or_default().to_string())).collect();
-    (status, response.into_string().unwrap_or_default(), headers)
+    let mut response = result.unwrap();
+    let headers = response.headers().iter().map(|(n, v)| (n.to_string(), v.to_str().unwrap_or_default().to_string())).collect();
+    (response.status().as_u16(), response.body_mut().read_to_string().unwrap_or_default(), headers)
 }
 
 #[tokio::test(flavor = "multi_thread")]

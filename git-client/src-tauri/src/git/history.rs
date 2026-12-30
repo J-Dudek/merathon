@@ -123,7 +123,7 @@ pub fn get_branches(repo: &Repository) -> Result<Vec<BranchInfo>, GitError> {
         .branches(None)?
         .filter_map(|b| b.ok())
         .filter_map(|(branch, branch_type)| {
-            let name = branch.name().ok()??.to_string();
+            let name = branch.name().ok()?.to_string();
             let target = branch.get().target()?;
             let upstream = branch.upstream().ok();
             let (ahead, behind) = upstream
@@ -136,7 +136,7 @@ pub fn get_branches(repo: &Repository) -> Result<Vec<BranchInfo>, GitError> {
                 is_remote: branch_type == BranchType::Remote,
                 target_hash: target.to_string(),
                 is_head: branch.is_head(),
-                upstream: upstream.and_then(|u| u.name().ok().flatten().map(str::to_string)),
+                upstream: upstream.and_then(|u| u.name().ok().map(str::to_string)),
                 ahead,
                 behind,
             })
@@ -148,7 +148,7 @@ pub fn get_branches(repo: &Repository) -> Result<Vec<BranchInfo>, GitError> {
 
 pub fn get_tags(repo: &Repository) -> Result<Vec<TagInfo>, GitError> {
     let mut tags = Vec::new();
-    for name in repo.tag_names(None)?.iter().filter_map(|r| r.ok().flatten()) {
+    for name in repo.tag_names(None)?.iter().filter_map(|r| r.ok()) {
         let Ok(reference) = repo.find_reference(&format!("refs/tags/{name}")) else { continue };
         let Ok(commit) = reference.peel_to_commit() else { continue };
         let message = reference

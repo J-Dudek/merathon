@@ -44,7 +44,7 @@ pub fn branch_origin(repo: &Repository, name: &str, is_remote: bool) -> Result<B
     let kind = if is_remote { BranchType::Remote } else { BranchType::Local };
     let branch = repo.find_branch(name, kind)?;
     let tip = branch.get().peel_to_commit()?;
-    let upstream = branch.upstream().ok().and_then(|u| u.name().ok().flatten().map(str::to_string));
+    let upstream = branch.upstream().ok().and_then(|u| u.name().ok().map(str::to_string));
     let chain = first_parents(&tip);
     let own_names = OwnNames::new(repo, name, is_remote, upstream);
 
@@ -126,7 +126,7 @@ impl OwnNames {
 
 fn remote_names(repo: &Repository) -> Vec<String> {
     let Ok(names) = repo.remotes() else { return Vec::new() };
-    names.iter().filter_map(|n| n.ok().flatten().map(str::to_string)).collect()
+    names.iter().filter_map(|n| n.ok().map(str::to_string)).collect()
 }
 
 fn strip_remote<'a>(remotes: &[String], name: &'a str) -> &'a str {
@@ -155,7 +155,7 @@ fn estimate_parent(repo: &Repository, chain: &[Oid], own: &OwnNames, default: Op
     let mut depths: HashMap<Oid, Option<usize>> = chain.iter().enumerate().map(|(i, oid)| (*oid, Some(i))).collect();
     let mut candidates: Vec<(usize, bool, bool, String)> = Vec::new();
     for (branch, kind) in repo.branches(None).ok()?.filter_map(|b| b.ok()) {
-        let Some(name) = branch.name().ok().flatten().map(str::to_string) else { continue };
+        let Some(name) = branch.name().ok().map(str::to_string) else { continue };
         let remote = kind == BranchType::Remote;
         // Référence symbolique (origin/HEAD) : sans cible directe.
         let Some(tip) = branch.get().target() else { continue };

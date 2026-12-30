@@ -234,7 +234,7 @@ pub fn rebase_todo(repo: &Repository, base: &str) -> Result<Vec<TodoCommit>, Git
 /// pointeur diffère donc dès qu'une étape le change.
 fn workdir_is_clean(repo: &Repository) -> Result<bool, GitError> {
     let mut opts = StatusOptions::new();
-    opts.include_untracked(false).exclude_submodules(true);
+    opts.include_untracked(false).exclude_submodules(true).update_index(false);
     Ok(!repo
         .statuses(Some(&mut opts))?
         .iter()

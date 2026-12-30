@@ -4,6 +4,7 @@
 use std::time::Duration;
 use serde_json::Value;
 use crate::accounts::{url_host, Account, Provider};
+use crate::http::{self, Payload, Reply};
 
 /// Racine de l'API REST d'une instance.
 pub fn api_base(provider: Provider, base_url: &str) -> String {
@@ -42,19 +43,15 @@ pub fn validate_api_path(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn http_error(host: &str, e: ureq::Error) -> String {
-    match e {
-        ureq::Error::Status(code, response) => {
-            let body = response.into_string().unwrap_or_default();
-            let detail = serde_json::from_str::<Value>(&body)
-                .ok()
-                .and_then(|json| api_error_message(&json))
-                .unwrap_or_else(|| body.chars().take(200).collect());
-            status_message(host, code, detail.trim())
-        }
-        // Le détail distingue une URL erronée d'un certificat non reconnu ou d'un proxy.
-        ureq::Error::Transport(t) => tr!("Impossible de joindre {host} ({t}) : vérifie l'URL de l'instance et ta connexion", "Could not reach {host} ({t}): check the instance URL and your connection"),
-    }
+/// Réponse 4xx ou 5xx : explication du statut, et détail donné par l'API.
+fn reply_error(host: &str, reply: Reply) -> String {
+    let code = reply.status();
+    let body = reply.text().unwrap_or_default();
+    let detail = serde_json::from_str::<Value>(&body)
+        .ok()
+        .and_then(|json| api_error_message(&json))
+        .unwrap_or_else(|| body.chars().take(200).collect());
+    status_message(host, code, detail.trim())
 }
 
 /// Explication d'un statut HTTP d'erreur, suivie du détail renvoyé par l'API quand il y en a un.
@@ -134,23 +131,20 @@ pub fn graphql(account: &Account, token: &str, query: &str, variables: &Value) -
 
 fn send_json(account: &Account, token: &str, method: &str, url: &str, body: Option<&Value>) -> Result<Value, String> {
     let host = url_host(url).unwrap_or_default();
-    let mut request = crate::http::agent()
-        .request(method, url)
-        .timeout(Duration::from_secs(30))
-        .set("Authorization", &format!("Bearer {token}"))
-        .set("User-Agent", "Merathon");
-    request = match account.provider {
-        Provider::Github => request
-            .set("Accept", "application/vnd.github+json")
-            .set("X-GitHub-Api-Version", "2022-11-28"),
-        Provider::Gitlab => request.set("Accept", "application/json"),
-    };
-    let response = match body {
-        Some(body) => request.send_json(body),
-        None => request.call(),
+    let authorization = format!("Bearer {token}");
+    let mut headers = vec![("Authorization", authorization.as_str()), ("User-Agent", "Merathon")];
+    match account.provider {
+        Provider::Github => headers.extend([("Accept", "application/vnd.github+json"), ("X-GitHub-Api-Version", "2022-11-28")]),
+        Provider::Gitlab => headers.push(("Accept", "application/json")),
     }
-    .map_err(|e| http_error(&host, e))?;
-    let text = response.into_string().map_err(|e| tr!("Réponse illisible de {host} : {e}", "Unreadable response from {host}: {e}"))?;
+    let payload = body.map_or(Payload::None, Payload::Json);
+    // Le détail distingue une URL erronée d'un certificat non reconnu ou d'un proxy.
+    let reply = http::send(method, url, &headers, payload, Duration::from_secs(30))
+        .map_err(|e| tr!("Impossible de joindre {host} ({e}) : vérifie l'URL de l'instance et ta connexion", "Could not reach {host} ({e}): check the instance URL and your connection"))?;
+    if reply.is_error() {
+        return Err(reply_error(&host, reply));
+    }
+    let text = reply.text().map_err(|e| tr!("Réponse illisible de {host} : {e}", "Unreadable response from {host}: {e}"))?;
     if text.trim().is_empty() {
         return Ok(Value::Null);
     }

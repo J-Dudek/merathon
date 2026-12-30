@@ -40,7 +40,7 @@ pub fn list_remotes(repo: &Repository) -> Result<Vec<RemoteInfo>, GitError> {
     let names = repo.remotes()?;
     Ok(names
         .iter()
-        .filter_map(|r| r.ok().flatten())
+        .filter_map(|r| r.ok())
         .filter_map(|name| {
             let remote = repo.find_remote(name).ok()?;
             Some(RemoteInfo { name: name.to_string(), url: remote.url().unwrap_or("").to_string() })
@@ -72,7 +72,7 @@ pub fn fetch(repo: &Repository, remote_name: &str, creds: CredsLookup) -> Result
 }
 
 pub fn fetch_all(repo: &Repository, creds: CredsLookup) -> Result<(), GitError> {
-    for name in repo.remotes()?.iter().filter_map(|r| r.ok().flatten()) {
+    for name in repo.remotes()?.iter().filter_map(|r| r.ok()) {
         fetch(repo, name, creds)?;
     }
     Ok(())
@@ -125,7 +125,7 @@ pub fn push_branch(
 
     // Une branche renommée ou créée depuis une autre branche distante suit encore celle-ci :
     // le push est allé ailleurs, et l'avance resterait affichée tant qu'on ne la rebranche pas.
-    let upstream = local.upstream().ok().and_then(|u| u.name().ok().flatten().map(str::to_string));
+    let upstream = local.upstream().ok().and_then(|u| u.name().ok().map(str::to_string));
     if upstream.as_deref() != Some(tracking.as_str()) {
         local.set_upstream(Some(&tracking))?;
     }
@@ -165,7 +165,7 @@ pub fn head_upstream(repo: &Repository) -> Result<(String, String, String), GitE
         Ok(name) => upstream_gone(&branch_name, name.as_str().unwrap_or_default()),
         Err(_) => GitError::Other(tr!("La branche « {branch_name} » ne suit aucune branche distante : pousse-la d'abord", "Branch \"{branch_name}\" does not track any remote branch: push it first")),
     })?;
-    let upstream_name = upstream.name()?.unwrap_or("").to_string();
+    let upstream_name = upstream.name()?.to_string();
     let remote_buf = repo.branch_upstream_remote(&refname)?;
     let remote_name = remote_buf.as_str().unwrap_or("origin").to_string();
     Ok((branch_name, remote_name, upstream_name))
@@ -330,7 +330,7 @@ mod tests {
     fn push_sets_upstream() {
         let (_root, work, _url) = setup_remote();
         let branch = work.find_branch("master", BranchType::Local).unwrap();
-        assert_eq!(branch.upstream().unwrap().name().unwrap(), Some("origin/master"));
+        assert_eq!(branch.upstream().unwrap().name().unwrap(), "origin/master");
     }
 
     #[test]
@@ -348,7 +348,7 @@ mod tests {
 
         let branch = work.find_branch("feat", BranchType::Local).unwrap();
         let upstream = branch.upstream().unwrap();
-        assert_eq!(upstream.name().unwrap(), Some("origin/feat"));
+        assert_eq!(upstream.name().unwrap(), "origin/feat");
         let (ahead, _) = work.graph_ahead_behind(branch.get().target().unwrap(), upstream.get().target().unwrap()).unwrap();
         assert_eq!(ahead, 0);
     }

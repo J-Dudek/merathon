@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use crate::accounts::{url_host, Provider};
+use crate::http::{self, Payload};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct DeviceCode {
@@ -91,18 +92,9 @@ pub fn now() -> i64 {
 
 /// POST de formulaire ; renvoie le JSON même pour une réponse 4xx (les erreurs OAuth y sont décrites).
 fn post_form(url: &str, form: &[(&str, &str)]) -> Result<Value, String> {
-    let response = crate::http::agent()
-        .post(url)
-        .set("Accept", "application/json")
-        .timeout(Duration::from_secs(30))
-        .send_form(form);
-    let response = match response {
-        Ok(r) => r,
-        Err(ureq::Error::Status(_, r)) => r,
-        Err(e) => return Err(tr!("Impossible de joindre {url} : {e}", "Could not reach {url}: {e}")),
-    };
-    response
-        .into_json::<Value>()
+    http::send("POST", url, &[("Accept", "application/json")], Payload::Form(form), Duration::from_secs(30))
+        .map_err(|e| tr!("Impossible de joindre {url} : {e}", "Could not reach {url}: {e}"))?
+        .json()
         .map_err(|e| tr!("Réponse inattendue de {url} : {e}", "Unexpected response from {url}: {e}"))
 }
 
@@ -207,16 +199,21 @@ pub fn refresh(token: &OAuthToken) -> Result<OAuthToken, String> {
 
 /// Nom d'utilisateur associé au token.
 pub fn fetch_username(provider: Provider, endpoints: &Endpoints, access_token: &str) -> Result<String, String> {
-    let json: Value = crate::http::agent()
-        .get(&endpoints.user_url)
-        .set("Authorization", &format!("Bearer {access_token}"))
-        .set("Accept", "application/json")
-        .set("User-Agent", "Merathon")
-        .timeout(Duration::from_secs(30))
-        .call()
-        .map_err(profile_error)?
-        .into_json()
-        .map_err(|e| e.to_string())?;
+    let unreachable = |e: String| tr!("Impossible de joindre l'instance pour lire le profil : {e}", "Could not reach the instance to read the profile: {e}");
+    let headers = [("Authorization", &*format!("Bearer {access_token}")), ("Accept", "application/json"), ("User-Agent", "Merathon")];
+    let reply = http::send("GET", &endpoints.user_url, &headers, Payload::None, Duration::from_secs(30)).map_err(|e| unreachable(e.to_string()))?;
+    match reply.status() {
+        // Un token refusé n'est pas une instance injoignable : le message ne doit pas les confondre.
+        code @ (401 | 403) => {
+            return Err(tr!(
+                "Token refusé par l'instance ({code}) : vérifie sa validité et ses droits (scopes)",
+                "Token refused by the instance ({code}): check its validity and permissions (scopes)"
+            ))
+        }
+        code if reply.is_error() => return Err(unreachable(format!("HTTP {code}"))),
+        _ => {}
+    }
+    let json = reply.json().map_err(|e| e.to_string())?;
     let field = match provider {
         Provider::Github => "login",
         Provider::Gitlab => "username",
@@ -225,17 +222,6 @@ pub fn fetch_username(provider: Provider, endpoints: &Endpoints, access_token: &
         .and_then(Value::as_str)
         .map(str::to_string)
         .ok_or_else(|| tr!("Profil utilisateur illisible", "Unreadable user profile"))
-}
-
-/// Un token refusé (401, 403) n'est pas une instance injoignable : le message ne doit pas les confondre.
-fn profile_error(e: ureq::Error) -> String {
-    match e {
-        ureq::Error::Status(code @ (401 | 403), _) => tr!(
-            "Token refusé par l'instance ({code}) : vérifie sa validité et ses droits (scopes)",
-            "Token refused by the instance ({code}): check its validity and permissions (scopes)"
-        ),
-        e => tr!("Impossible de joindre l'instance pour lire le profil : {e}", "Could not reach the instance to read the profile: {e}"),
-    }
 }
 
 /// Drapeaux d'annulation des connexions en cours, par device_code.

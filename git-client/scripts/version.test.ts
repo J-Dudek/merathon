@@ -15,13 +15,27 @@ describe("bumpForCommit", () => {
     expect(bumpForCommit("feat(ui): rebase interactif")).toBe("minor");
     expect(bumpForCommit("fix: crash au démarrage")).toBe("patch");
     expect(bumpForCommit("perf: graphe plus rapide")).toBe("patch");
-    expect(bumpForCommit("Merge pull request #12 from x/y")).toBe("patch");
+    expect(bumpForCommit("message libre")).toBe("patch");
+  });
+
+  it("ignore les commits de merge : seuls comptent ceux de la branche fusionnée", () => {
+    expect(bumpForCommit("Merge pull request #12 from x/y\n\nfix: crash")).toBeNull();
+    expect(bumpForCommit("Merge branch 'main' into feat/x")).toBeNull();
+    expect(bumpForCommit("Merge remote-tracking branch 'origin/main'")).toBeNull();
+    expect(bumpForCommits(["Merge pull request #68 from x/chore", "chore(spksrc): recette en 2.26.1"])).toBeNull();
+    expect(bumpForCommits(["Merge pull request #67 from x/fix", "fix(nas): assistant"])).toBe("patch");
   });
 
   it("ignore les commits sans impact applicatif", () => {
     for (const msg of ["docs: README", "ci: cache", "test: plus de cas", "chore(release): v1.2.3", "style: format"]) {
       expect(bumpForCommit(msg)).toBeNull();
     }
+  });
+
+  it("dépendances de développement sans release, de production en correctif", () => {
+    expect(bumpForCommit("build(deps-dev): bump vite from 7.3.7 to 7.3.8 in /git-client")).toBeNull();
+    expect(bumpForCommit("build(deps): bump hast-util-raw from 9.1.0 to 9.2.2 in /git-client")).toBe("patch");
+    expect(bumpForCommit("build: tauri 2.9")).toBe("patch");
   });
 });
 

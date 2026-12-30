@@ -65,7 +65,7 @@ pub fn checkout_commit(repo: &Repository, hash: &str) -> Result<(), GitError> {
 pub(crate) fn ensure_branch_name_free(repo: &Repository, name: &str, ignored: Option<&str>) -> Result<(), GitError> {
     for branch in repo.branches(Some(BranchType::Local))? {
         let (branch, _) = branch?;
-        let Ok(Some(other)) = branch.name() else { continue };
+        let Ok(other) = branch.name() else { continue };
         if Some(other) == ignored {
             continue;
         }
@@ -430,7 +430,7 @@ mod tests {
         assert_eq!(local, "feature");
         let branch = repo.find_branch("feature", BranchType::Local).unwrap();
         assert!(branch.is_head());
-        assert_eq!(branch.upstream().unwrap().name().unwrap(), Some("origin/feature"));
+        assert_eq!(branch.upstream().unwrap().name().unwrap(), "origin/feature");
     }
 
     #[test]

@@ -8,7 +8,7 @@ use super::*;
 
 fn init_sha256(path: &Path) -> Repository {
     let mut opts = RepositoryInitOptions::new();
-    opts.object_format(ObjectFormat::Sha256).initial_head("main");
+    opts.object_format(ObjectFormat::Sha256).initial_head("main").unwrap();
     let repo = Repository::init_opts(path, &opts).unwrap();
     let mut cfg = repo.config().unwrap();
     cfg.set_str("user.name", "Test").unwrap();

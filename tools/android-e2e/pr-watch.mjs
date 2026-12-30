@@ -8,7 +8,7 @@ import { mkdirSync, openSync } from "node:fs";
 import { createConnection } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { App, CODE_PKG, PKG, adb, screenshot, sleep, waitUntil } from "./lib.mjs";
+import { App, CODE_PKG, PKG, adb, screenshot, sleep, waitUntil, ensureReverse } from "./lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -59,11 +59,15 @@ async function runJob() {
   if (!job()) throw new Error("aucune tâche programmée");
   const dir = onDevice("pwd");
   adb("logcat", "-c");
+  ensureReverse();
   adb("shell", "am", "broadcast", "-n", `${PKG}/${CODE_PKG}.PrWatchRunNow`, "--es", "dir", dir);
-  return waitUntil(() => {
+  const log = await waitUntil(() => {
     const log = adb("logcat", "-d", "-s", "MerathonPrWatch:*");
     return /vérification faite|premier plan|vérification impossible/.test(log) && log;
   }, { timeout: 60000, what: "passage de la tâche" });
+  // Sans ce contrôle, « 0 notification » passerait aussi quand le faux GitHub n'a pas répondu.
+  if (log.includes("compte en échec")) throw new Error(`faux GitHub injoignable (redirections : ${adb("reverse", "--list") || "aucune"}) :\n${log}`);
+  return log;
 }
 
 /** Titres des notifications de la tâche actuellement affichées. */

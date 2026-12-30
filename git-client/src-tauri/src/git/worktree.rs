@@ -70,7 +70,7 @@ pub fn list_worktrees(repo: &Repository) -> Result<Vec<WorktreeInfo>, GitError> 
     }
     // libgit2 les donne dans l'ordre du dossier, qui varie.
     let names = repo.worktrees()?;
-    let mut names: Vec<&str> = names.iter().flatten().flatten().collect();
+    let mut names: Vec<&str> = names.iter().flatten().collect();
     names.sort_unstable();
     for name in names {
         let wt = repo.find_worktree(name)?;
@@ -112,7 +112,7 @@ fn unique_name(repo: &Repository, path: &Path) -> Result<String, GitError> {
     let base = base.trim_start_matches('.').to_string();
     let base = if base.is_empty() { "worktree".to_string() } else { base };
     let taken = repo.worktrees()?;
-    let taken: Vec<&str> = taken.iter().flatten().flatten().collect();
+    let taken: Vec<&str> = taken.iter().flatten().collect();
     if !taken.contains(&base.as_str()) {
         return Ok(base);
     }

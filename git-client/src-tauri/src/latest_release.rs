@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
+use crate::http::{self, Payload};
 
 /// Releases du dépôt public, celui qui sert les téléchargements (voir `plugins.updater` dans tauri.conf.json).
 const LATEST_URL: &str = "https://api.github.com/repos/J-Dudek/merathon/releases/latest";
@@ -49,13 +50,12 @@ pub fn parse(release: &Value) -> Result<LatestRelease, String> {
 #[crate::host::command]
 pub async fn latest_release() -> Result<LatestRelease, String> {
     crate::host::spawn_blocking(|| {
-        let response = crate::http::agent()
-            .get(LATEST_URL)
-            .set("Accept", "application/vnd.github+json")
-            .timeout(Duration::from_secs(15))
-            .call()
-            .map_err(|e| e.to_string())?;
-        let release: Value = response.into_json().map_err(|e| e.to_string())?;
+        let headers = [("Accept", "application/vnd.github+json"), ("User-Agent", "Merathon")];
+        let reply = http::send("GET", LATEST_URL, &headers, Payload::None, Duration::from_secs(15)).map_err(|e| e.to_string())?;
+        if reply.is_error() {
+            return Err(format!("{LATEST_URL}: HTTP {}", reply.status()));
+        }
+        let release = reply.json().map_err(|e| e.to_string())?;
         parse(&release)
     })
     .await

@@ -296,7 +296,8 @@ Installers are generated in `git-client/src-tauri/target/release/bundle/` (`.deb
      - `feat!:` or `BREAKING CHANGE:` → major version,
      - `feat:` → minor version,
      - `fix:`, `perf:`, `refactor:`, `build:` or free-form message → patch,
-     - only `docs:`, `ci:`, `test:`, `chore:`, `style:` → no release;
+     - only `docs:`, `ci:`, `test:`, `chore:`, `style:` or `build(deps-dev):` (development dependencies) → no release;
+     - merge commits ("Merge pull request …") are ignored: only the merged branch's commits count;
   3. generation of Linux (`.deb`, `.AppImage`), Windows (`.msi`, `.exe`), Android (signed arm64 `.apk`) and NAS (x86_64 and 64-bit ARM `.spk`, web interface for the SynoCommunity recipe, Docker image on `ghcr.io`) packages with the new version applied (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`), while the tests run; nothing is published yet;
   4. only if **the tests and all packages** succeed: `chore(release): vX.Y.Z` commit on `main`, `vX.Y.Z` tag and GitHub release, published automatically. The version commit is verified to be identical to the files the packages were generated from. If a test or a platform fails, nothing is tagged or published; the NAS is the only exception: its failure does not block the desktop and Android release, which then comes out without its packages. The release also publishes `packages.json`, the package source to add in the DSM Package Center.
 

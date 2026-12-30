@@ -8,7 +8,9 @@
 //
 // Règles : « feat!: » / « BREAKING CHANGE » → majeure ; « feat: » → mineure ;
 // « fix: », « perf: », « refactor: », « build: », « revert: » ou message libre → correctif ;
-// uniquement « docs: », « ci: », « test: », « chore: », « style: » → pas de release.
+// uniquement « docs: », « ci: », « test: », « chore: », « style: » ou « build(deps-dev): » (dépendances de développement,
+// absentes de l'application livrée) → pas de release.
+// Les commits de merge sont ignorés : ils n'apportent rien en propre, ce sont ceux de la branche fusionnée qui comptent.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +20,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 const NO_RELEASE = new Set(["docs", "ci", "test", "chore", "style"]);
+/** Message par défaut d'un commit de merge (GitHub ou git). */
+const MERGE_COMMIT = /^Merge (pull request|branch|remote-tracking branch) /;
 const NOTE_PREFIX = "release-note:";
 const RANK = { patch: 1, minor: 2, major: 3 };
 const CHANGELOG_TITLE = "# Changelog\n\nToutes les évolutions notables de Merathon, générées à partir des messages de commit.\n";
@@ -34,13 +38,14 @@ const SECTIONS = [
 /** Type de version imposé par un message de commit (null : aucune release). */
 export function bumpForCommit(message) {
   const [header = "", ...body] = message.trim().split("\n");
+  if (MERGE_COMMIT.test(header)) return null;
   if (/^BREAKING[ -]CHANGE:/m.test(body.join("\n"))) return "major";
   const match = header.match(/^(\w+)(\([^)]*\))?(!)?:\s/);
   if (!match) return header.trim() ? "patch" : null;
-  const [, type, , bang] = match;
+  const [, type, scope, bang] = match;
   if (bang) return "major";
   if (type === "feat") return "minor";
-  if (NO_RELEASE.has(type)) return null;
+  if (NO_RELEASE.has(type) || (type === "build" && scope === "(deps-dev)")) return null;
   return "patch";
 }
 
@@ -115,7 +120,7 @@ export function commitNotes(message) {
 export function releaseNotes(commits, { repoUrl } = {}) {
   const groups = new Map(SECTIONS.map(([key]) => [key, []]));
   for (const { hash, message } of commits) {
-    if (/^Merge (pull request|branch|remote-tracking branch) /.test(message)) continue;
+    if (MERGE_COMMIT.test(message)) continue;
     groups.get("note").push(...commitNotes(message).map((note) => `- ${note}`));
     if (!bumpForCommit(message)) continue;
     const commit = parseCommit(message);
